@@ -1,0 +1,130 @@
+
+ \/\/\/\ APARTADO DISEÑO /\/\/\/
+
+titulo: BAJO PARTY
+Inspirado en juegos estilo Mario Party y similares
+4 jugadores
+
+Desc: el juego será una copia de los juegos party, donde los jugadores están en un tablero y se mueven, juegan sus turnos y de vez en cuando juegan minijuegos. El principal tema del juego será beber, ya que el juego está enfocado a ser un juego nocturno para beber divertidamente entre amigos.
+El juego tiene que tener una durción estimada de 2-3 horas.
+Estará la partida dividida entre 3 actos, entre cada acto habrá una "bossfight" en la que los jugadores tendrán que cooperar. Despues de cada capitulo, una gran mecánica principal se debloqueará.
+Despues del tercer acto, al acabar la partida, se mostrará un recap de la partida y las estadísticas.
+
+gameplay: el juego tendrá como pantalla principal la pantalla del portátil, que mostrará toda la información y permitirá ciertos inputs si necesario. La mayoría del juego se jugará desde los móviles, usados como mando.
+
+Lore y ambientación:
+Los jugadores son magos, y despues del capítulo 1 desbloquean a capacidad de usar hechizos con varitas que consigan.
+~Historia por desarrollarse~
+
+Mecánicas:
+
+- Currency:
+    Habrá una currency, similar a las monedas del mario party, que se ganarán en los minijuegos y de otras fuentes, y servirán para comprar cosas en la tienda
+
+- Tiendas:
+    Habrá una tienda, que venderá items que se guardarán en un inventario.
+
+- Varita y spells:
+    A partir del primer acto, los jugadores podrán conseguir varitas, que vendrán equipadas con un spell. Para castear dichos spells, los jugadores deben reunir la energía necesaría bebienco X cantidad de chupitos, dependiendo del spell
+
+- Minijuegos:
+    Habrá una lista, lo más larga posible, de minijuegos que jugaremos. Los minijuegos no serán juegos dentro de la
+    propia app, si no que serán actividades y otros juegos ya existentes. Habrán de todos contra todos, 2v2, 1v3 y 1v1.
+
+- Apuestas:
+    En los minijuegos 1v1, los dos jugadores restantes que no jueguen podrán apostar por el resultado. *A AMPLIAR PARA SACAR MAS PARTIDO DE LA MECANICA DE LAS APUESTAS*
+
+- Descanso:
+    De forma obligatoría, la app se parará cada 1~ hora para hacer una pausa y beber agua, por la seguridad de los jugadores.
+
+- Casillas:
+    El tablero estará compuesto de diferentes casillas con diferentes efectos, intentando que el ciclo de juego fuera de los minijuegos se mantenga interesante. Tomar inspiracion en juegos party.
+
+- Castigos:
+    Por vaios métodos, a los jugadores se les impondrán castigos individuales, duales o de grupo, que durarán X rondas y será obligatorio que realicen los minijuegos con dichos castigos.
+
+- Tarjetas:
+    Tras ciertos eventos o acciones, se sacarán tarjetas del tipo: Que prefieres, *AMPLIAR*, que servirán para dar un poco de paz al juego y crear conversación. *REVISAR GAMEPLAY*
+
+- Temática del acto:
+    Cada acto deberá tener una temática y una función especial exclusiva de ese capitulo, que afecte a ese tablero en el que se estará jugando.
+
+
+
+
+
+--- MINIJUEGOS ---
+
+- Todos contra todos -
+
+ - Partida del Uno: todos los jugadores jugarán una partida del Uno, y jugarán hasta que a solo 1 jugador le quede cartas. Las posiciones serán el orden en el que los jugadores se hayan quedado sin cartas.
+
+ - Partida del mamao: todos los jugadores jugarán una partida del mamao. En cada ronda, el jugador con menos puntos se saldrá de la mesa, y jugarán otra partida el resto de jugadores, así hasta que solo 1 quede en la mesa. Las posiciones serán el orden en el que los jugadores se salieron de la mesa.
+
+ - Partida de miau: todos los jugadores jugarán al miau, hasta que una persona haya completado la palabra miau. La persona que haya completado la palabra perderá, y el resto de posiciones se decidirán teniendo en cuenta el número de letras acumuladas por cada jugador.
+
+ - Partida de póker: los jugadores jugarán 5 rondas de póker. El orden de posiciones se decidirá por las fichas que tenga cada jugador. De forma sorpresa, en la última ronda estará prohibido foldear.
+
+ - Carrera: los jugadores saldrán a la calle, y tendrán que hacer una carrera dentro de un recorrido establecido. El primero en llegar a la meta gana.
+
+ - Gambling: los jugadores buscarán un vídeo aleatorio de carreras de caballos, carreras de canicas u otro deporte en el que se puedan hacer apuestas fácilmente. Las posiciones serán el resultado de sus apuestas.
+
+ - Hunchdaily: los jugadores entrarán en la página de hunchdaily y realizarán un juego aleatorio de la página. El resultado del juego decidirá las posiciones.
+
+ - Preguntas personales: cada jugador escribirá una pregunta personal. Por orden, los jugadores intentarán resolver las preguntas personales de los demás. Cada pregunta adivinada es un punto. El orden se decide por los puntos.
+
+ - Quién coño ha sido: un jugador se tapará los ojos y se sentará en una silla. Los otros 3 jugadores decidirán quien le golpea con una garrafa de agua vacía. El golpeado tiene que adivinar quién ha sido. La primera persona en fallar en adivinar 5 veces seguidas, o quien esté sentado despues de 15 golpes perderá. El resto recibirán todos la primera posición.
+
+ - Flappy bird: todos los jugadores jugarán una partida al flappy bird. El orden será la puntuación conseguida.
+
+ - Mecanografía: todos los jugadores harán el test básico español de Mecanografía de la página MonkeyType. El orden será el de su velocidad.
+
+ - Pinturillo: los jugadores jugarán una partida de pinturillo. El orden será los resultados de la partida.
+
+ - Concurso de preguntas de tema random: se le preguntará a chatgpt un cuestionario de 5 preguntas de algún tema random, y los jugadores irán pregunta por pregunta respondiendo en un trozo de papel y comprobando las respuestas, sumando los puntos en caso de acierto.
+
+- 2v2 -
+
+ - Partida de gestos: se jugarán 2 rondas de gestos. El equipo que más cartas acumule, ganará.
+
+- 1v3 -
+
+ - Silencio mortal: el jugador que va solo tendrá que ponerse una armónica en la boca, taparse la nariz y aguantar un objeto que le tiren los otros 3 jugadores en el pie. Si hace ruido con la armonica, pierde. Si aguanta 3 objetos sin hacer ruido, gana.
+
+- 1v1 -
+
+ - Partida del Uno: los dos jugadores jugarán al uno, y el primero en quedarse sin cartas ganará.
+
+ - Partida del mamao: los dos jugadores jugarán 3 rondas del mamao. El que tenga menos puntos al final de las 3 rondas ganará.
+
+ - Piedra papel o tijeras: al mejor de 3.
+
+ - Carrera: los jugadores saldrán a la calle, y tendrán que hacer una carrera dentro de un recorrido establecido. El primero en llegar a la meta gana.
+
+ - Batalla ninja: el juego de lucha ninja, de golpearse las manos.
+
+ - Miradas sin reirte: durante 20 segundos, 2 jugadores tienen que mirarse fijamente. El primero que se ria, pierde. Si tras lo 20 segundos ninguno se ha reido, ambos pierden.
+
+
+--- Castigos ---
+Castigos indiciduales:
+ - Hear no evil: cascos a tope, no puedes oír.
+ - Speak no evil: cinta aislante en la boca.
+ - See no evil: taparse los ojos
+ - Todo es españolo: estás obligado a hablar inglés.
+
+Castigos dobles:
+ - Juntos de la mano tu y yo: manos atadas.
+ - Ponerse en los pies: pies atados.
+ - La confesión: hacer grupo con persona random y decirle que son pareja.
+ - Me enfado y no respido: no pueden hablarse directamente.
+
+Castigos grupales:
+
+
+
+ \/\/\/\ APARTADO TÉCNICO /\/\/\/
+
+ El juego tendrá un front de escritorio, un back una app movil para usar como mando durante las partidas y una bbdd.
+
+
