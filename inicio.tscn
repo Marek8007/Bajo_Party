@@ -1,10 +1,9 @@
-[gd_scene format=3]
+[gd_scene load_steps=2 format=3]
 
-[node name="Inicio" type="CenterContainer"]
+[ext_resource type="Script" path="res://inicio.gd" id="1"]
+
+[node name="BajoParty" type="Control"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-
-[node name="Titulo" type="Label" parent="."]
-theme_override_font_sizes/font_size = 48
-text = "Bajo Party"
+script = ExtResource("1")

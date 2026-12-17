@@ -2,9 +2,21 @@ config_version=5
 
 [application]
 config/name="Bajo Party"
+config/icon="res://arte/mago0.png"
+run/max_fps=60
 run/main_scene="res://inicio.tscn"
 
+[display]
+window/size/viewport_width=1320
+window/size/viewport_height=720
+window/size/window_width_override=1188
+window/size/window_height_override=648
+window/stretch/mode="canvas_items"
+window/handheld/orientation=0
+window/handheld/orientation.mobile=1
+
 [rendering]
+environment/defaults/default_clear_color=Color(0.096,0.073,0.16,1)
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true

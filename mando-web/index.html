@@ -1,17 +1,142 @@
 <!doctype html>
 <html lang="es">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Bajo Party</title>
+<meta name="theme-color" content="#19152b">
+<title>Bajo Party · Mando</title>
 <style>
-  :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #251930; color: #fff3da; }
-  body { min-height: 90vh; display: grid; place-items: center; margin: 0 1.5rem; }
-  h1 { font-family: Georgia, serif; font-size: 3rem; margin-bottom: .4rem; }
-  p { line-height: 1.5; max-width: 24rem; }
+*{box-sizing:border-box}
+body{margin:0;color:#fff4da;background:radial-gradient(ellipse at 75% 0,#452d65,transparent 58%),#19152b;min-height:100vh;font:16px/1.45 system-ui,sans-serif}
+main{max-width:510px;margin:auto;padding:calc(env(safe-area-inset-top) + 22px) 20px calc(env(safe-area-inset-bottom) + 24px)}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+strong,h1{font-family:Georgia,serif}
+strong{font-size:23px}
+h1{font-size:clamp(28px,8vw,40px);line-height:1.05;margin:10px 0}
+#estado{font-size:13px;color:#8ce5c8}
+#ronda{font-size:13px;letter-spacing:1px;color:#ffd087;text-transform:uppercase;font-weight:bold;margin:34px 0 0}
+#texto{white-space:pre-line;color:#e3daf5}
+#acciones,form{display:grid;gap:12px;margin:24px 0}
+button,input{appearance:none;touch-action:manipulation;width:100%;border-radius:16px;min-height:54px;padding:12px 16px;font:inherit;font-weight:700;color:inherit;background:#40365a;border:1px solid #625379}
+button:first-child,form button{background:#ffcb78;color:#251834;border-color:#ffe3a2;box-shadow:0 4px #b66b4b}
+button:active{transform:translateY(2px)}
+button:disabled{opacity:.5}
+.line{padding:14px 0;border-top:1px solid #ffffff25;font-weight:650}
+small{display:block;color:#c5bcdc;font-size:14px;font-weight:400;margin-top:3px}
+b{color:#ffd087} #grupo{color:#ffa995} [hidden]{display:none}
 </style>
+</head>
+<body>
 <main>
-  <h1>Bajo Party</h1>
-  <p>Has abierto el mando desde el portátil. Los controles de partida están en desarrollo.</p>
+<header><strong>✦ Bajo Party</strong><span id="estado" role="status"></span></header>
+<p id="ronda"></p>
+<h1 id="titulo">Entra en la sala</h1>
+<p id="texto"></p>
+<form hidden>
+<label for="codigo">Código del portátil</label>
+<input id="codigo" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+<button>Conectar</button>
+</form>
+<div id="acciones"></div>
+<p id="grupo"></p>
+<div id="magos"></div>
 </main>
+<script>
+const el = id => document.getElementById(id);
+const form = document.querySelector("form");
+const clave = localStorage.clave || Array.from(crypto.getRandomValues(new Uint8Array(16))).join("-");
+localStorage.clave = clave;
+let pin = location.hash.slice(1) || localStorage.pin;
+let socket, retry, last, lastView;
+function send(data) {
+  if (socket && socket.readyState === 1) socket.send(JSON.stringify(data));
+}
+function button(label, data) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.onclick = () => {
+    for (const other of el("acciones").children) other.disabled = true;
+    lastView = null;
+    send(data);
+  };
+  el("acciones").append(b);
+}
+function show(game) {
+  el("acciones").replaceChildren();
+  el("magos").replaceChildren();
+  el("grupo").textContent = game.grupo;
+  el("ronda").textContent = game.ronda;
+  el("titulo").textContent = game.id < 0 ? "Elige tu mago" : game.titulo;
+  el("texto").textContent = game.id < 0 ? (game.libres.length ? "" : "La sala está llena. Puedes liberar un mando desde el portátil.") : game.texto;
+  game.magos.forEach((m, i) => {
+    if (game.id < 0) {
+      if (game.libres.includes(i)) button(m.nombre, {silla:i});
+      return;
+    }
+    const row = document.createElement("div");
+    row.className = "line";
+    const name = document.createElement("div");
+    name.style.color = m.color;
+    name.textContent = m.nombre + (game.id === i ? " · Tú" : "");
+    const info = document.createElement("small");
+    info.textContent = m.info;
+    name.append(info);
+    const gold = document.createElement("b");
+    gold.textContent = m.oro + " ●";
+    row.append(name, gold);
+    el("magos").append(row);
+  });
+  for (const [boton,label] of Object.entries(game.botones))
+    button(label, {boton, revision:game.revision});
+}
+function connect() {
+  clearTimeout(retry);
+  form.hidden = Boolean(pin);
+  if (!pin) return;
+  if (socket) {
+    socket.onclose = socket.onmessage = null;
+    socket.close();
+  }
+  el("estado").textContent = "Conectando…";
+  el("acciones").replaceChildren();
+  lastView = null;
+  last = Date.now();
+  socket = new WebSocket("ws://" + location.hostname + ":8766");
+  socket.onopen = () => send({pin,clave});
+  socket.onmessage = event => {
+    last = Date.now();
+    localStorage.pin = pin;
+    el("estado").textContent = "● En línea";
+    if (event.data !== lastView) show(JSON.parse(event.data));
+    lastView = event.data;
+  };
+  socket.onclose = event => {
+    el("acciones").replaceChildren();
+    if (event.code === 4001 || event.code === 4002) {
+      el("estado").textContent = event.reason;
+      pin = "";
+      localStorage.removeItem("pin");
+      form.hidden = false;
+      return;
+    }
+    el("estado").textContent = "Reconectando…";
+    retry = setTimeout(connect, 1800);
+  };
+}
+form.onsubmit = event => {
+  event.preventDefault();
+  pin = el("codigo").value;
+  connect();
+};
+function ping() {
+  if (!pin || document.hidden) return;
+  if (Date.now() - last > 14000) connect();
+  else send({ping:true});
+}
+document.addEventListener("visibilitychange", ping);
+setInterval(ping, 6000);
+connect();
+</script>
+</body>
 </html>
