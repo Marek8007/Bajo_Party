@@ -24,6 +24,9 @@ var listo = false
 var estado_conexion = []
 var sonido
 var boton_audio
+var espectaculo
+var bloqueado = false
+var tienda
 
 func _ready():
 	if OS.has_feature("android") or "--mando" in OS.get_cmdline_user_args():
@@ -33,8 +36,8 @@ func _ready():
 	if FileAccess.file_exists(ARCHIVO):
 		var copia = FileAccess.open(ARCHIVO,FileAccess.READ).get_var()
 		if copia is Dictionary and copia.has("jugadores") and copia.has("revision"):
-			guardada = copia
-			juego.s = guardada.duplicate(true)
+			juego.cargar(copia)
+			guardada = juego.s.duplicate(true)
 	red = Servidor.new()
 	add_child(red)
 	red.accion.connect(actuar)
@@ -62,6 +65,11 @@ func _ready():
 	aviso.position = Vector2(28,85)
 	aviso.size.x = 840
 	sala()
+	espectaculo = preload("res://interfaz/espectaculo.gd").new()
+	add_child(espectaculo)
+	var portada = preload("res://interfaz/portada.gd").new()
+	add_child(portada)
+	portada.entrar.connect(portada.queue_free)
 
 func sala():
 	en_sala = true
@@ -92,7 +100,7 @@ func sala():
 	for n in [1,3,4]:
 		var etiqueta = "Prueba" if n == 1 else "%d rondas" % n
 		UI.boton(duracion,etiqueta,confirmar_inicio.bind(n),n == 4).size_flags_horizontal = SIZE_EXPAND_FILL
-	UI.texto(lateral,"Rondas por acto · La prueba dura una por acto. Una reliquia por acto y mago. Desempatan las victorias en minijuegos.",15,UI.SUAVE)
+	UI.texto(lateral,"Prueba dura una ronda por acto. Gana quien reúna más reliquias. Desempatan las victorias en minijuegos.",15,UI.SUAVE)
 	datos_red = UI.caja(lateral,4)
 	resumen_sala = UI.panel(self,Color("211931f5"))
 	resumen_sala.position = Vector2(125,302)
@@ -194,7 +202,7 @@ func guardar():
 	return false
 
 func _process(delta):
-	if en_sala or juego.s.pausa or juego.s.fase == "fin": return
+	if en_sala or bloqueado or juego.s.pausa or juego.s.fase == "fin": return
 	tiempo += delta
 	if tiempo < 1: return
 	tiempo -= 1
@@ -207,11 +215,11 @@ func _process(delta):
 		guardar()
 
 func inventario(j):
-	var info = "%d reliquias" % j.reliquias
-	if juego.s.acto > 1:
-		info += " · %d maná" % j.mana
+	var info = "%d reliquias · %d maná · %d chupitos" % [j.reliquias,j.mana,j.chupitos]
+	if j.varita: info += " · Varita"
 	if j.bolsa: info += " · " + ", ".join(j.bolsa)
-	if j.mal: info += "\n" + j.mal
+	if j.mal: info += "\nMaldición · " + j.mal
+	if juego.s.grupo: info += "\nMaldición grupal"
 	return info
 
 func vista(id):
@@ -219,39 +227,89 @@ func vista(id):
 	var magos = []
 	for i in 4:
 		var j = s.jugadores[i]
-		magos.append({"nombre":j.nombre,"color":UI.COLORES[i],"oro":j.oro,"info":inventario(j)})
+		magos.append({"nombre":j.nombre,"color":UI.COLORES[i],"oro":j.oro,"info":inventario(j),"maldito":bool(j.mal or s.grupo)})
 	var mensaje = "Esperando al anfitrión" if en_sala else juego.detalle()
 	if not en_sala and s.fase == "prueba" and s.apuestas.has(id):
 		mensaje += "\nApuesta registrada."
 	return {
 		"ronda":"Bajo Party" if en_sala else "Acto %d · Ronda %d/%d" % [s.acto,s.ronda,s.rondas],
-		"titulo":"En la sala" if en_sala else juego.titulo(),"texto":mensaje,
+		"titulo":"En la sala" if en_sala else ("Mira el tablero" if bloqueado else juego.titulo()),"texto":"" if bloqueado else mensaje,
 		"grupo":s.grupo,"magos":magos,"revision":s.revision,
-		"botones":{} if en_sala or id < 0 else juego.opciones(id)
+		"botones":{} if en_sala or bloqueado or id < 0 else juego.opciones(id)
 	}
 
 func actuar(id,boton,revision):
-	if en_sala or revision != juego.s.revision: return
+	if en_sala or bloqueado or revision != juego.s.revision: return
 	var fase = juego.s.fase
+	var mal = juego.activo().mal
 	if juego.ejecutar(id,boton):
+		if boton.begins_with("registro_"):
+			guardar()
+			marcador()
+			red.publicar()
+			return
+		var s = juego.s
+		bloqueado = true
+		guardar()
+		if is_instance_valid(tienda): tienda.queue_free()
+		red.publicar()
+		if boton == "tirar":
+			espectaculo.dado(s.dado,5+s.acto)
+			await esperar_animacion()
+		if s.camino:
+			tablero.colocar(juego,true)
+			await tablero.animacion.finished
+		if s.fase == "prueba" and (boton == "cambiar" or boton == "siguiente"):
+			var candidatos = []
+			for ficha in Motor.Catalogo.JUEGOS:
+				candidatos.append(ficha[0]+" ("+ficha[1]+")")
+			espectaculo.ruleta("Próximo minijuego",candidatos,candidatos[s.prueba])
+			await esperar_animacion()
+		elif s.fase == "acto":
+			if s.grupo:
+				espectaculo.ruleta("Maldición de grupo",Motor.Catalogo.GRUPALES,s.grupo)
+				await esperar_animacion()
+			if s.acto == 3:
+				tablero.ascenso = 0.0
+				tablero.colocar(juego)
+				await get_tree().create_timer(2.35).timeout
+		elif s.camino and juego.activo().mal and not mal:
+			var texto = juego.activo().mal
+			var dobles = Motor.Catalogo.DOBLES
+			if texto in Motor.Catalogo.INDIVIDUALES:
+				espectaculo.ruleta("Maldición",Motor.Catalogo.INDIVIDUALES,texto)
+			else:
+				espectaculo.ruleta("Enlace",dobles,texto.split(" · ",true,1)[1])
+			await esperar_animacion()
+		bloqueado = false
 		if fase != juego.s.fase:
 			sonido.tocar(juego.s.fase)
-		actualizar(true)
+		actualizar()
 	elif boton == "revisar":
 		aviso.text = "Rellena las cuatro cifras. Los puestos van del 1 al 4."
+
+func esperar_animacion():
+	await get_tree().create_timer(espectaculo.duracion).timeout
+	espectaculo.hide()
 
 func marcador():
 	UI.limpiar(barra)
 	for i in 4:
 		var j = juego.s.jugadores[i]
-		var marco = UI.panel(barra,Color("4b365f") if i == juego.s.turno else UI.TINTA)
-		var fila = UI.caja(marco,5,true)
-		UI.retrato(fila,i,40)
+		var maldito = j.mal or juego.s.grupo
+		var color = Color("4b365f") if i == juego.s.turno else UI.TINTA
+		var marco = UI.panel(barra,Color("722853") if maldito else color)
+		var fila = UI.caja(marco,4,true)
+		UI.retrato(fila,i,35)
+		if maldito:
+			var marca = UI.dibujo(fila,"mal",22)
+			marca.tooltip_text = j.mal + " " + juego.s.grupo
 		var datos = UI.caja(fila,1)
 		UI.texto(datos,("● " if red.conectado(i) else "") + j.nombre,16,Color(UI.COLORES[i]))
-		UI.texto(datos,"%d oro  ·  %d reliq." % [j.oro,j.reliquias],14)
+		UI.texto(datos,"%d oro · %d reliq." % [j.oro,j.reliquias],13)
 
 func actualizar(mover = false):
+	if is_instance_valid(tienda): tienda.queue_free()
 	guardar()
 	red.publicar()
 	tablero.colocar(juego,mover)
@@ -270,6 +328,9 @@ func actualizar(mover = false):
 	if s.fase == "prueba" and not s.pausa:
 		formulario()
 	var botones = juego.opciones(-1)
+	if s.fase == "tienda" and not s.pausa:
+		mostrar_tienda(botones)
+		return
 	for clave in botones:
 		var b = UI.boton(lateral,botones[clave],actuar.bind(-1,clave,s.revision),clave == botones.keys()[0])
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -277,7 +338,7 @@ func actualizar(mover = false):
 		for j in juego.clasificacion():
 			var tarjeta = UI.caja(UI.panel(lateral,Color("36294c")),4)
 			UI.texto(tarjeta,j.nombre+" · %d reliquias" % j.reliquias,19,UI.ORO)
-			UI.texto(tarjeta,"%d victorias · %d pasos · %d hechizos" % [j.victorias,j.pasos,j.hechizos],15)
+			UI.texto(tarjeta,"%d chupitos · %d victorias · %d pasos · %d hechizos" % [j.chupitos,j.victorias,j.pasos,j.hechizos],15)
 		UI.boton(lateral,"Volver al inicio",volver_sala,true)
 		return
 	if s.grupo: UI.texto(lateral,"Grupo · " + s.grupo,16,UI.ORO)
@@ -286,13 +347,26 @@ func actualizar(mover = false):
 		if j.mal or (s.fase in ["turno","tienda","ruta"] and s.turno == i):
 			UI.texto(lateral,j.nombre + "  ·  " + inventario(j),16,Color(UI.COLORES[i]))
 	if s.fase == "turno":
-		UI.texto(lateral,"+ Tesoro     $ Bazar     ? Pregunta\n! Maldición     x2 Enlace     >> Catapulta\nY Cruce     − Peaje",15,UI.SUAVE)
+		var leyenda = GridContainer.new()
+		leyenda.columns = 2
+		lateral.add_child(leyenda)
+		for tipo in juego.Mapa.TIPOS:
+			var item = UI.caja(leyenda,6,true)
+			UI.dibujo(item,tipo,24)
+			UI.texto(item,juego.Mapa.TIPOS[tipo],15,UI.SUAVE,false)
+		var joyas = []
+		for reliquia in s.tesoros.values():
+			joyas.append(reliquia.tipo)
+		var tesoros = UI.caja(lateral,8,true)
+		UI.dibujo(tesoros,"reliquia",32)
+		UI.texto(tesoros,", ".join(joyas),15,UI.ORO)
 
 func alternar_sonido():
 	sonido.volume_db = -80 if sonido.volume_db > -50 else -12
 	boton_audio.text = "Silenciar" if sonido.volume_db > -50 else "Activar sonido"
 
 func volver_sala():
+	if bloqueado: return
 	if guardar(): sala()
 
 func formulario():
@@ -310,3 +384,39 @@ func formulario():
 func anotar(valor,i):
 	juego.s.marcas[i] = valor
 	guardar()
+
+func mostrar_tienda(botones):
+	tienda = ColorRect.new()
+	tienda.size = Vector2(1320,720)
+	tienda.color = Color("140e28ed")
+	add_child(tienda)
+	var panel = UI.panel(tienda, Color("2c2041"))
+	panel.position = Vector2(178,88)
+	panel.size = Vector2(964,544)
+	var contenido = UI.caja(panel,20)
+	contenido.alignment = BoxContainer.ALIGNMENT_CENTER
+	var letrero = UI.caja(contenido,16,true)
+	UI.dibujo(letrero,"tienda",76)
+	var titulo = UI.caja(letrero,6)
+	UI.texto(titulo,"El bazar",33,UI.ORO)
+	UI.texto(titulo,juego.detalle(),19)
+	if "varita de viento" in juego.s.mensaje:
+		UI.texto(titulo,"¡Has conseguido una varita de viento!",16,UI.ORO)
+	var escaparate = UI.caja(contenido,15,true)
+	var iconos = {"Botas":"botas","Escudo":"escudo","Brújula":"brujula"}
+	for objeto in Motor.PRECIOS:
+		var ficha = UI.caja(UI.panel(escaparate,Color("48335b")),12)
+		UI.dibujo(ficha,iconos[objeto],108)
+		UI.texto(ficha,objeto,24,UI.ORO).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var info = UI.texto(ficha,Motor.DESCRIPCIONES[objeto],17)
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		info.custom_minimum_size.y = 56
+		var disponible = botones.has(objeto)
+		var precio = "%d monedas" % Motor.PRECIOS[objeto]
+		var etiqueta = ("Comprar · " if disponible else "Necesitas ") + precio
+		UI.boton(ficha,etiqueta,actuar.bind(-1,objeto,juego.s.revision),disponible).disabled = not disponible
+	var pie = UI.caja(contenido,12,true)
+	for accion in ["salir","voluntario"]:
+		if botones.has(accion):
+			var b = UI.boton(pie,botones[accion],actuar.bind(-1,accion,juego.s.revision))
+			b.size_flags_horizontal = SIZE_EXPAND_FILL

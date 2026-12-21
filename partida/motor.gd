@@ -2,10 +2,11 @@ extends RefCounted
 
 const Mapa = preload("res://partida/mapa.gd")
 const Catalogo = preload("res://partida/catalogo.gd")
+const Reliquias = preload("res://partida/reliquias.gd")
 const NOMBRES = ["Ámbar", "Menta", "Iris", "Coral"]
 const PREMIOS = [6, 4, 3, 2]
-const PRECIOS = {"Botas":3, "Escudo":4, "Brújula":5, "Reliquia":10}
-const DESCRIPCIONES = {"Botas":"+3 pasos", "Escudo":"bloquea un maleficio", "Brújula":"viaje al mercado", "Reliquia":"una por acto"}
+const PRECIOS = {"Botas":3, "Escudo":4, "Brújula":5}
+const DESCRIPCIONES = {"Botas":"Suma tres pasos a una tirada.", "Escudo":"Bloquea la siguiente maldición de casilla.", "Brújula":"Suma un paso a una tirada."}
 var s: Dictionary
 
 func iniciar(nombres: Array, rondas: int):
@@ -14,13 +15,36 @@ func iniciar(nombres: Array, rondas: int):
 		"jugadores":[], "vistos":[], "prueba":-1, "orden":[], "apuestas":{},
 		"marcas":[], "resultado":"", "pasos":0, "anterior":-1, "bonus":0,
 		"mensaje":"", "grupo":"", "jefes":0, "pausa":false, "segundos":0,
-		"revision":0, "camino":[], "visitada":false
+		"revision":0, "camino":[]
 	}
 	for i in 4:
 		s.jugadores.append({
-			"nombre":nombres[i], "pos":0, "oro":5, "reliquias":0, "compra":0,
+			"nombre":nombres[i], "pos":0, "oro":5, "reliquias":0,
 			"bolsa":[], "mal":"", "victorias":0, "pasos":0, "mana":0, "hechizos":0
 		})
+	preparar()
+
+func preparar(antigua = false):
+	s.version = 2
+	s.mazo = []
+	s.tesoros = {}
+	s.voluntarios = 0
+	s.dado = 0
+	s.pronostico = ""
+	for j in s.jugadores:
+		if antigua: j.pos = Mapa.ANTERIORES[j.pos]
+		j.varita = antigua and s.acto >= 2
+		j.chupitos = 0
+	Reliquias.repartir(s,PRECIOS.keys())
+	if antigua:
+		s.camino = []
+		s.anterior = -1
+		if s.fase == "tienda": s.fase = "turno"
+		if s.fase == "ruta": avanzar()
+
+func cargar(datos):
+	s = datos.duplicate(true)
+	if not s.has("version"): preparar(true)
 
 func activo() -> Dictionary:
 	return s.jugadores[s.turno]
@@ -29,10 +53,7 @@ func prueba() -> Array:
 	return Catalogo.JUEGOS[s.prueba]
 
 func rutas() -> Array:
-	var opciones = Mapa.salidas(activo().pos, s.acto)
-	if opciones.size() > 1:
-		opciones.erase(s.anterior)
-	return opciones
+	return Mapa.salidas(activo().pos, s.acto)
 
 func equipo(lado: int) -> Array:
 	match prueba()[1]:
@@ -61,7 +82,11 @@ func titulo() -> String:
 		"turno": return "Turno de " + activo().nombre
 		"ruta": return "Elige camino"
 		"tienda": return "El bazar"
-		"casilla": return Mapa.ZONAS[activo().pos][2]
+		"casilla": return Mapa.nombre(activo().pos)
+		"brindis": return "Brindis"
+		"reliquia": return "Reliquia " + s.tesoros[activo().pos].tipo
+		"moneda": return "Cara o cruz"
+		"reto": return activo().nombre + " contra el resto"
 		"prueba","confirmar": return prueba()[0]
 		"premio": return "Recompensas"
 		"jefe": return Catalogo.JEFES[s.acto-1][0]
@@ -74,9 +99,13 @@ func detalle() -> String:
 		return "Una hora de juego. Parad para beber agua y estirar las piernas."
 	match s.fase:
 		"turno":
-			return "Dado de %d caras. Consigue 10 monedas y compra una reliquia en el bazar." % (5+s.acto)
-		"ruta": return "%s · %d pasos por gastar" % [s.mensaje, s.pasos]
-		"tienda": return "Puedes hacer una compra antes de tirar. Tienes %d monedas." % activo().oro
+			return "Dado de %d caras. Busca las joyas del mapa para conseguir reliquias." % (5+s.acto)
+		"ruta": return "%s · %d %s" % [s.mensaje, s.pasos, "paso restante" if s.pasos == 1 else "pasos restantes"]
+		"tienda": return "%s · %d monedas disponibles. Elige un objeto." % [activo().nombre,activo().oro]
+		"brindis": return "Puedes registrar un chupito con la bebida que elijas. Suma un punto de maná."
+		"reliquia": return s.mensaje + "\n" + Reliquias.descripcion(s.tesoros[activo().pos])
+		"moneda": return "%s ha elegido %s. Lanzad la moneda y anotad qué ha salido." % [activo().nombre,s.pronostico]
+		"reto": return Reliquias.reto()
 		"prueba":
 			var texto = prueba()[1]
 			if prueba()[1] != "Todos":
@@ -95,34 +124,52 @@ func detalle() -> String:
 
 # El anfitrión (-1) puede suplir cualquier mando. Solo se aceptan acciones visibles.
 func opciones(id: int) -> Dictionary:
+	var lista = acciones(id)
+	if s.pausa or s.fase == "fin": return lista
+	var turno_propio = id == -1 or id == s.turno
+	var automatico = s.fase == "brindis" or (s.fase == "reliquia" and s.tesoros[activo().pos].tipo == "Borracha")
+	if turno_propio and automatico: return lista
+	if turno_propio and s.fase in ["turno","ruta","casilla","reliquia","tienda"] and s.voluntarios < 3:
+		lista.voluntario = "Anotar chupito · +1 maná (%d/3)" % s.voluntarios
+	elif id >= 0:
+		lista["registro_%d" % s.jugadores[id].chupitos] = "Anotar mi chupito · solo estadística"
+	return lista
+
+func acciones(id: int) -> Dictionary:
 	var botones = {}
 	var host = id == -1
 	if s.pausa:
 		return {"volver":"Reanudar"} if host else {}
 	var j = activo()
-	if s.fase in ["turno","ruta","tienda","casilla"] and not host and id != s.turno:
+	if s.fase in ["turno","ruta","tienda","casilla","reliquia","brindis"] and not host and id != s.turno:
 		return {}
 	match s.fase:
 		"turno":
-			botones.tirar = "Tirar dado" + ("  +3" if s.bonus else "")
-			if not s.visitada:
-				botones.tienda = "Visitar el bazar"
+			botones.tirar = "Tirar dado" + ("  +%d" % s.bonus if s.bonus else "")
 			for item in j.bolsa:
 				if item == "Botas" and not s.bonus:
 					botones.botas = "Botas  ·  +3 pasos"
-				if item == "Brújula":
-					botones.viajar = "Brújula  ·  ir al mercado"
-			if j.mana >= 2 and not s.bonus:
+				if item == "Brújula" and not s.bonus:
+					botones.viajar = "Brújula  ·  +1 paso"
+			if j.varita and j.mana >= 2 and not s.bonus:
 				botones.magia = "Varita de viento  ·  +3 pasos"
+		"reliquia": return Reliquias.botones(s)
+		"moneda":
+			if host: return {"sale_cara":"Ha salido cara","sale_cruz":"Ha salido cruz"}
+		"reto":
+			if host: return {"superado":"Gana el solista","fallido":"Gana el trío"}
+		"brindis":
+			return {"brindar":"Confirmar · +1 maná","pasar":"Pasar"}
 		"tienda":
 			for item in PRECIOS:
-				if j.oro < PRECIOS[item] or (item == "Reliquia" and j.compra == s.acto):
+				if j.oro < PRECIOS[item]:
 					continue
 				botones[item] = "%s (%d) · %s" % [item, PRECIOS[item], DESCRIPCIONES[item]]
 			botones.salir = "Salir del bazar"
 		"ruta":
 			for pos in rutas():
 				botones[str(pos)] = Mapa.nombre_ruta(j.pos,pos)
+				if s.tesoros.has(pos): botones[str(pos)] += " · " + s.tesoros[pos].tipo
 		"casilla": botones.siguiente = "Terminar turno"
 		"prueba":
 			if host:
@@ -164,6 +211,11 @@ func marcas_validas() -> bool:
 func ejecutar(id: int, accion: String) -> bool:
 	if not opciones(id).has(accion):
 		return false
+	# Cada mando identifica el registro por su propio contador. Dos magos pueden
+	# anotar a la vez sin invalidar los botones del turno ni perder el formulario.
+	if accion.begins_with("registro_"):
+		s.jugadores[id].chupitos += 1
+		return true
 	var j = activo()
 	s.camino = []
 	match accion:
@@ -171,9 +223,9 @@ func ejecutar(id: int, accion: String) -> bool:
 			s.pausa = false
 			s.segundos = 0
 		"tirar":
-			var dado = randi_range(1,5+s.acto)
-			s.pasos = dado + s.bonus
-			s.mensaje = "Dado %d" % dado + (" + 3" if s.bonus else "")
+			s.dado = randi_range(1,5+s.acto)
+			s.pasos = s.dado + s.bonus
+			s.mensaje = "Dado %d" % s.dado + (" + %d" % s.bonus if s.bonus else "")
 			s.bonus = 0
 			s.anterior = -1
 			avanzar()
@@ -186,14 +238,18 @@ func ejecutar(id: int, accion: String) -> bool:
 			s.bonus = 3
 		"viajar":
 			j.bolsa.erase("Brújula")
-			j.pos = 2
-			s.camino = [2]
-			s.visitada = false
-			s.fase = "tienda"
-		"tienda": s.fase = "tienda"
-		"salir": s.fase = "turno"
+			s.bonus = 1
+		"voluntario","brindar":
+			j.chupitos += 1
+			j.mana += 1
+			if accion == "voluntario":
+				s.voluntarios += 1
+			else:
+				s.mensaje += "\nBrindis registrado · +1 maná."
+				s.fase = "casilla"
+		"salir","pasar": s.fase = "casilla"
 		"siguiente":
-			s.visitada = false
+			s.voluntarios = 0
 			if s.turno < 3:
 				s.turno += 1
 				s.fase = "turno"
@@ -228,19 +284,20 @@ func ejecutar(id: int, accion: String) -> bool:
 			s.ronda = 1
 			s.turno = 0
 			s.fase = "acto"
-			for jugador in s.jugadores:
-				jugador.mana = 2
-			s.mensaje = "Aparecen portales violetas. Recibes una varita de viento. Cada prueba recarga un punto de maná." if s.acto == 2 else "Los tejados se elevan. Sigue las rutas doradas para cruzar el mapa."
+			Reliquias.repartir(s, PRECIOS.keys())
+			s.mensaje = "Se han abierto tres portales. Cae en cualquier casilla de sus islas para conseguir tu varita gratis."
+			if s.acto == 3:
+				for jugador in s.jugadores:
+					jugador.varita = true
+				s.mensaje = "Todos tenéis varita. Las piedras emergen del vacío. Usa las constelaciones para viajar entre ellas."
 		_:
-			if s.fase == "tienda":
+			if s.fase in ["reliquia","moneda","reto"]:
+				Reliquias.resolver(s,accion,PRECIOS.keys())
+			elif s.fase == "tienda":
 				j.oro -= PRECIOS[accion]
-				if accion == "Reliquia":
-					j.compra = s.acto
-					j.reliquias += 1
-				else:
-					j.bolsa.append(accion)
-				s.visitada = true
-				s.fase = "turno"
+				j.bolsa.append(accion)
+				s.mensaje += "\nHas comprado " + accion + "."
+				s.fase = "casilla"
 			else:
 				avanzar(int(accion))
 	s.revision += 1
@@ -260,24 +317,34 @@ func avanzar(destino = -1):
 		j.pasos += 1
 		s.pasos -= 1
 	s.fase = "casilla"
+	if Mapa.es_isla(j.pos) and not j.varita:
+		j.varita = true
+		s.mensaje += "\n¡Has conseguido una varita de viento!"
 	s.mensaje += "  ·  " + efecto(j)
+	if s.tesoros.has(j.pos): s.fase = "reliquia"
 
 func efecto(j):
-	match Mapa.ZONAS[j.pos][3]:
+	match Mapa.tipo(j.pos):
 		"oro":
 			j.oro += 4
 			return "Encuentras 4 monedas."
 		"carta": return Catalogo.CARTAS.pick_random()
 		"tienda":
-			j.oro += 3
-			return "El mercader te regala 3 monedas para tu próxima compra."
+			s.fase = "tienda"
+			return "Visita al bazar."
+		"brindis":
+			s.fase = "brindis"
+			return "Brindis."
 		"salto":
-			var destinos = [0,5,8,11,14]
-			if s.acto > 1: destinos.append(19)
-			if s.acto > 2: destinos.append(22)
+			var destinos = [0,5,8,10,14]
+			if s.acto > 1: destinos.append(26)
+			if s.acto > 2: destinos.append(42)
 			j.pos = destinos.pick_random()
 			s.camino.append(j.pos)
-			return "La catapulta te lanza hasta " + Mapa.ZONAS[j.pos][2] + "."
+			if Mapa.es_isla(j.pos) and not j.varita:
+				j.varita = true
+				return "¡La catapulta te ha llevado a una isla! Recibes la varita de viento."
+			return "La catapulta te lanza hasta " + Mapa.nombre(j.pos) + "."
 		"peaje":
 			var pago = mini(j.oro,2)
 			j.oro -= pago
@@ -289,7 +356,7 @@ func efecto(j):
 			if j.mal:
 				return "Ya tienes una maldición para la próxima prueba."
 			var candidatos = s.jugadores.filter(func(k): return k.nombre != j.nombre and k.mal.is_empty())
-			if Mapa.ZONAS[j.pos][3] == "doble" and not candidatos.is_empty():
+			if Mapa.tipo(j.pos) == "doble" and not candidatos.is_empty():
 				var otro = candidatos.pick_random()
 				var texto = Catalogo.DOBLES.pick_random()
 				j.mal = otro.nombre + " · " + texto
@@ -354,7 +421,6 @@ func repartir():
 	for i in 4:
 		var j = s.jugadores[i]
 		j.mal = ""
-		if s.acto > 1: j.mana += 1
 		if prueba()[1] == "1v1" and i in s.orden.slice(2):
 			if s.apuestas.has(i) and s.resultado != "empate":
 				var cambio = 1 if s.apuestas[i] == s.resultado else -1

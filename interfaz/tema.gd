@@ -75,3 +75,19 @@ static func retrato(padre,i,tam = 44):
 	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icono.texture = load("res://arte/mago%d.png" % i)
 	padre.add_child(icono)
+
+static var imagenes = {}
+
+static func icono(nombre):
+	if not imagenes.has(nombre):
+		imagenes[nombre] = load("res://arte/iconos/"+nombre+".png")
+	return imagenes[nombre]
+
+static func dibujo(padre,nombre,tam):
+	var imagen = TextureRect.new()
+	imagen.custom_minimum_size = Vector2(tam,tam)
+	imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	imagen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	imagen.texture = icono(nombre)
+	padre.add_child(imagen)
+	return imagen

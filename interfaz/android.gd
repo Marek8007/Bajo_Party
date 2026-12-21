@@ -114,6 +114,8 @@ func mostrar(v):
 			var m = v.magos[i]
 			var fila = UI.caja(caja,8,true)
 			UI.retrato(fila,i)
+			if m.get("maldito",false):
+				UI.dibujo(fila,"mal",26)
 			var datos = UI.caja(fila,2)
 			UI.texto(datos,m.nombre + (" · Tú" if v.id == i else "") + "    %d monedas" % m.oro,17,Color(m.color))
 			UI.texto(datos,m.info,15,UI.SUAVE)

@@ -78,7 +78,7 @@ function show(game) {
     row.className = "line";
     const name = document.createElement("div");
     name.style.color = m.color;
-    name.textContent = m.nombre + (game.id === i ? " · Tú" : "");
+    name.textContent = (m.maldito ? "☠ " : "") + m.nombre + (game.id === i ? " · Tú" : "");
     const info = document.createElement("small");
     info.textContent = m.info;
     name.append(info);
