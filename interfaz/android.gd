@@ -101,10 +101,14 @@ func mostrar(v):
 		if v.libres.is_empty(): UI.texto(caja,"Sala llena. Libera un mando desde el portátil.")
 		for i in v.libres:
 			var fila = UI.caja(caja,12,true)
-			UI.retrato(fila,int(i),58)
+			var mago = v.magos[int(i)]
+			UI.retrato(fila,mago.modelo,58,mago.tinte)
 			UI.boton(fila,v.magos[int(i)].nombre,enviar.bind({"silla":i})).size_flags_horizontal = SIZE_EXPAND_FILL
 	else:
-		UI.texto(caja,v.titulo,29)
+		var encabezado = UI.caja(caja,9,true)
+		var propio = v.magos[int(v.id)]
+		UI.retrato(encabezado,propio.modelo,74,propio.tinte)
+		UI.texto(encabezado,v.titulo,26,Color(propio.color))
 		UI.texto(caja,v.texto)
 		for key in v.botones:
 			var boton = UI.boton(caja,v.botones[key],enviar.bind({"boton":key,"revision":v.revision}),key == v.botones.keys()[0])
@@ -112,8 +116,9 @@ func mostrar(v):
 		if v.grupo: UI.texto(caja,v.grupo,16,UI.ORO)
 		for i in 4:
 			var m = v.magos[i]
-			var fila = UI.caja(caja,8,true)
-			UI.retrato(fila,i)
+			var tarjeta = UI.panel(caja,Color("3c3053") if v.turno == i else Color("281f40"))
+			var fila = UI.caja(tarjeta,8,true)
+			UI.retrato(fila,m.modelo,48,m.tinte)
 			if m.get("maldito",false):
 				UI.dibujo(fila,"mal",26)
 			var datos = UI.caja(fila,2)

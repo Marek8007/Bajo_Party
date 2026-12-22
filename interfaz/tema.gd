@@ -1,6 +1,9 @@
 extends RefCounted
 
-const COLORES = ["#ffca73","#7eebcb","#c7a6ff","#ff9886"]
+const COLORES = ["#ffca73","#7eebcb","#c7a6ff","#ff9886","#78caff","#ff9ecf"]
+const TINTES = ["Ámbar","Menta","Iris","Coral","Cielo","Rosa"]
+const MODELOS = ["Astral","Cascabel","Corona","Pluma"]
+const MAGOS = preload("res://arte/magos.png")
 const PAPEL = Color("fff3dc")
 const ORO = Color("ffcb78")
 const TINTA = Color("211931")
@@ -31,14 +34,30 @@ static func texto(padre, valor, tam = 18, color = PAPEL, ajustar = true):
 	padre.add_child(etiqueta)
 	return etiqueta
 
+static func relieve(color: Color, borde: Color, fondo_bajo: Color, margen = 9):
+	var estilo = fondo(color,15,margen)
+	estilo.border_color = borde
+	estilo.set_border_width_all(2)
+	estilo.shadow_color = fondo_bajo
+	estilo.shadow_size = 1
+	estilo.shadow_offset = Vector2(0,4)
+	return estilo
+
 static func boton(padre, valor, accion: Callable, destacar = false):
 	var b = Button.new()
 	b.text = valor
 	b.custom_minimum_size.y = 48
 	b.add_theme_font_size_override("font_size",17)
-	b.add_theme_stylebox_override("normal",fondo(ORO if destacar else Color("423457"),12,9))
-	b.add_theme_stylebox_override("hover",fondo(PAPEL if destacar else Color("5b4875"),12,9))
-	b.add_theme_stylebox_override("pressed",fondo(Color("a96e66"),12,9))
+	var borde = Color("fff0b0") if destacar else Color("806197")
+	var sombra = Color("af583c") if destacar else Color("19112c")
+	b.add_theme_stylebox_override("normal",relieve(ORO if destacar else Color("45315f"),borde,sombra))
+	b.add_theme_stylebox_override("hover",relieve(PAPEL if destacar else Color("684c88"),ORO,sombra))
+	b.add_theme_stylebox_override("pressed",relieve(Color("f3ab54") if destacar else Color("2a1c43"),ORO,TINTA))
+	b.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
+	if destacar:
+		b.icon = icono("estrella")
+		b.add_theme_constant_override("icon_max_width",21)
+		b.add_theme_constant_override("h_separation",7)
 	for estado in ["font_color","font_hover_color","font_focus_color"]:
 		b.add_theme_color_override(estado,TINTA if destacar else PAPEL)
 	b.pressed.connect(accion)
@@ -68,13 +87,23 @@ static func panel(padre, color = Color("211931")):
 	padre.add_child(marco)
 	return marco
 
-static func retrato(padre,i,tam = 44):
+static func mago(modelo, tinte):
+	var clave = "%s/%s" % [modelo,tinte]
+	if not imagenes.has(clave):
+		var recorte = AtlasTexture.new()
+		recorte.atlas = MAGOS
+		recorte.region = Rect2(int(tinte)*128,int(modelo)*144,128,144)
+		imagenes[clave] = recorte
+	return imagenes[clave]
+
+static func retrato(padre,i,tam = 44, tinte = -1):
 	var icono = TextureRect.new()
 	icono.custom_minimum_size = Vector2(tam,tam)
 	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icono.texture = load("res://arte/mago%d.png" % i)
+	icono.texture = mago(i,i if tinte == -1 else tinte)
 	padre.add_child(icono)
+	return icono
 
 static var imagenes = {}
 

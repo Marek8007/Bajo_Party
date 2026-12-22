@@ -27,6 +27,12 @@ var boton_audio
 var espectaculo
 var bloqueado = false
 var tienda
+var marco
+var oculto = false
+var cortina
+var retratos = []
+var selectores = []
+var ventana
 
 func _ready():
 	if OS.has_feature("android") or "--mando" in OS.get_cmdline_user_args():
@@ -54,7 +60,11 @@ func _ready():
 	barra = UI.caja(self,8,true)
 	barra.position = Vector2(16,637)
 	barra.size = Vector2(868,76)
-	var marco = UI.panel(self,Color("1d172e"))
+	cortina = ColorRect.new()
+	cortina.color = Color("100c26bf")
+	cortina.size = Vector2(1320,720)
+	add_child(cortina)
+	marco = UI.panel(self,Color("1d172e"))
 	marco.position = Vector2(900,0)
 	marco.size = Vector2(420,720)
 	scroll = ScrollContainer.new()
@@ -73,40 +83,68 @@ func _ready():
 
 func sala():
 	en_sala = true
+	tablero.zoom = false
+	distribuir(false)
 	tablero.colocar(juego)
 	UI.limpiar(cabecera)
 	UI.limpiar(barra)
 	UI.limpiar(lateral)
-	UI.texto(cabecera,"✦  Bajo Party",43)
+	var logo = UI.texto(cabecera,"✦  Bajo Party",43)
+	logo.add_theme_constant_override("outline_size",10)
+	logo.add_theme_color_override("font_outline_color",UI.TINTA)
 	UI.texto(lateral,"La mesa de magos",28)
-	UI.texto(lateral,"Edita los nombres o elige tu mago en el móvil.",16,UI.SUAVE)
+	UI.texto(lateral,"Elige nombre, color y sombrero aquí o personaliza tu mago desde el mando.",16,UI.SUAVE)
 	campos.clear()
+	retratos.clear()
+	selectores.clear()
 	estado_conexion.clear()
 	for i in 4:
-		var fila = UI.caja(lateral,8,true)
-		UI.retrato(fila,i,54)
-		var campo = UI.entrada(fila,juego.s.jugadores[i].nombre,12)
-		campo.add_theme_color_override("font_color",Color(UI.COLORES[i]))
+		var j = juego.s.jugadores[i]
+		var fila = UI.caja(lateral,9,true)
+		retratos.append(UI.retrato(fila,j.modelo,63,j.color))
+		var datos = UI.caja(fila,5)
+		var campo = UI.entrada(datos,j.nombre,12)
+		campo.add_theme_color_override("font_color",Color(UI.COLORES[j.color]))
 		campo.text_changed.connect(renombrar.bind(i))
 		campos.append(campo)
+		var estilo = UI.caja(datos,7,true)
+		var tinte = UI.boton(estilo,UI.TINTES[j.color],personalizar.bind(i,"color"))
+		var modelo = UI.boton(estilo,UI.MODELOS[j.modelo],personalizar.bind(i,"modelo"))
+		for b in [tinte,modelo]:
+			b.add_theme_font_size_override("font_size",14)
+			b.size_flags_horizontal = SIZE_EXPAND_FILL
+			b.custom_minimum_size.y = 31
+		selectores.append([tinte,modelo])
 		var liberar = UI.boton(fila,"Libre",red.liberar.bind(i))
-		liberar.custom_minimum_size.x = 106
+		liberar.custom_minimum_size.x = 87
 		estado_conexion.append(liberar)
 	if not guardada.is_empty():
 		var cargar = "Ver resumen" if guardada.fase == "fin" else "Continuar · Acto %d, ronda %d" % [guardada.acto,guardada.ronda]
 		UI.boton(lateral,cargar,empezar.bind(0),true)
 	UI.texto(lateral,"Nueva partida",20)
 	var duracion = UI.caja(lateral,8,true)
-	for n in [1,3,4]:
-		var etiqueta = "Prueba" if n == 1 else "%d rondas" % n
+	for n in [1,3,4,6]:
+		var etiqueta = "Prueba" if n == 1 else str(n)
 		UI.boton(duracion,etiqueta,confirmar_inicio.bind(n),n == 4).size_flags_horizontal = SIZE_EXPAND_FILL
-	UI.texto(lateral,"Prueba dura una ronda por acto. Gana quien reúna más reliquias. Desempatan las victorias en minijuegos.",15,UI.SUAVE)
+	UI.texto(lateral,"Rondas por acto · Una por acto en modo Prueba.",15,UI.SUAVE)
 	datos_red = UI.caja(lateral,4)
 	resumen_sala = UI.panel(self,Color("211931f5"))
 	resumen_sala.position = Vector2(125,302)
 	resumen_sala.size = Vector2(650,190)
 	conexion()
 	actualizar_red()
+
+func personalizar(i, atributo):
+	if not en_sala or atributo not in ["color","modelo"]: return
+	var j = juego.s.jugadores[i]
+	var cantidad = UI.TINTES.size() if atributo == "color" else UI.MODELOS.size()
+	j[atributo] = (j[atributo]+1)%cantidad
+	retratos[i].texture = UI.mago(j.modelo,j.color)
+	campos[i].add_theme_color_override("font_color",Color(UI.COLORES[j.color]))
+	selectores[i][0].text = UI.TINTES[j.color]
+	selectores[i][1].text = UI.MODELOS[j.modelo]
+	tablero.colocar(juego)
+	red.publicar()
 
 func renombrar(valor, i):
 	juego.s.jugadores[i].nombre = valor.strip_edges().left(12)
@@ -166,6 +204,7 @@ func confirmar_inicio(n):
 		empezar(n)
 
 func empezar(n):
+	var estilos = juego.s.jugadores
 	if n == 0:
 		juego.s = guardada.duplicate(true)
 	else:
@@ -177,6 +216,9 @@ func empezar(n):
 				return
 			nombres.append(nombre)
 		juego.iniciar(nombres,n)
+	for i in 4:
+		juego.s.jugadores[i].color = estilos[i].color
+		juego.s.jugadores[i].modelo = estilos[i].modelo
 	en_sala = false
 	resumen_sala.queue_free()
 	tiempo = 0.0
@@ -227,19 +269,31 @@ func vista(id):
 	var magos = []
 	for i in 4:
 		var j = s.jugadores[i]
-		magos.append({"nombre":j.nombre,"color":UI.COLORES[i],"oro":j.oro,"info":inventario(j),"maldito":bool(j.mal or s.grupo)})
+		magos.append({"nombre":j.nombre,"color":UI.COLORES[j.color],"tinte":j.color,"modelo":j.modelo,
+			"oro":j.oro,"info":inventario(j) if not en_sala else UI.MODELOS[j.modelo]+" · "+UI.TINTES[j.color],
+			"maldito":not en_sala and (j.mal != "" or s.grupo != "")})
+	var botones = {}
+	if id >= 0 and not bloqueado:
+		if en_sala:
+			var j = s.jugadores[id]
+			botones = {"color":"Color · "+UI.TINTES[j.color],"modelo":"Sombrero · "+UI.MODELOS[j.modelo]}
+		else:
+			botones = juego.opciones(id)
 	var mensaje = "Esperando al anfitrión" if en_sala else juego.detalle()
 	if not en_sala and s.fase == "prueba" and s.apuestas.has(id):
 		mensaje += "\nApuesta registrada."
 	return {
 		"ronda":"Bajo Party" if en_sala else "Acto %d · Ronda %d/%d" % [s.acto,s.ronda,s.rondas],
 		"titulo":"En la sala" if en_sala else ("Mira el tablero" if bloqueado else juego.titulo()),"texto":"" if bloqueado else mensaje,
-		"grupo":s.grupo,"magos":magos,"revision":s.revision,
-		"botones":{} if en_sala or bloqueado or id < 0 else juego.opciones(id)
+		"grupo":"" if en_sala else s.grupo,"magos":magos,"revision":s.revision,
+		"botones":botones, "turno":-1 if en_sala else s.turno
 	}
 
 func actuar(id,boton,revision):
-	if en_sala or bloqueado or revision != juego.s.revision: return
+	if bloqueado or revision != juego.s.revision: return
+	if en_sala:
+		if id >= 0: personalizar(id,boton)
+		return
 	var fase = juego.s.fase
 	var mal = juego.activo().mal
 	if juego.ejecutar(id,boton):
@@ -253,22 +307,30 @@ func actuar(id,boton,revision):
 		guardar()
 		if is_instance_valid(tienda): tienda.queue_free()
 		red.publicar()
+		if ventana and not boton.begins_with("apuesta_"):
+			marco.hide()
+			cortina.hide()
 		if boton == "tirar":
 			espectaculo.dado(s.dado,5+s.acto)
 			await esperar_animacion()
 		if s.camino:
 			tablero.colocar(juego,true)
 			await tablero.animacion.finished
-		if s.fase == "prueba" and (boton == "cambiar" or boton == "siguiente"):
+		if s.fase == "prueba" and (boton in ["cambiar","siguiente"] or fase == "rival"):
 			var candidatos = []
-			for ficha in Motor.Catalogo.JUEGOS:
+			for i in juego.candidatos():
+				var ficha = Motor.Catalogo.JUEGOS[i]
 				candidatos.append(ficha[0]+" ("+ficha[1]+")")
-			espectaculo.ruleta("Próximo minijuego",candidatos,candidatos[s.prueba])
+			var elegida = juego.prueba()
+			espectaculo.ruleta("Duelo" if s.duelo else "Próximo minijuego",candidatos,elegida[0]+" ("+elegida[1]+")")
 			await esperar_animacion()
+			await anunciar(juego.titulo(),juego.detalle(),"duelo" if s.duelo else "estrella",3.0)
 		elif s.fase == "acto":
+			await anunciar("Jefe derrotado" if boton == "ganar" else "El jefe ha vencido",Motor.Catalogo.JEFES[s.acto-2][0],"estrella" if boton == "ganar" else "mal")
 			if s.grupo:
 				espectaculo.ruleta("Maldición de grupo",Motor.Catalogo.GRUPALES,s.grupo)
 				await esperar_animacion()
+				await anunciar("Maldición de grupo",s.grupo,"mal",4.0)
 			if s.acto == 3:
 				tablero.ascenso = 0.0
 				tablero.colocar(juego)
@@ -279,8 +341,18 @@ func actuar(id,boton,revision):
 			if texto in Motor.Catalogo.INDIVIDUALES:
 				espectaculo.ruleta("Maldición",Motor.Catalogo.INDIVIDUALES,texto)
 			else:
-				espectaculo.ruleta("Enlace",dobles,texto.split(" · ",true,1)[1])
+				for doble in dobles:
+					if texto.ends_with(doble):
+						espectaculo.ruleta("Enlace",dobles,doble)
+						break
 			await esperar_animacion()
+			await anunciar("Maldición de "+juego.activo().nombre,texto,"mal",4.0)
+		elif s.camino and s.fase != "ruta":
+			await anunciar(juego.activo().nombre+" · "+Motor.Mapa.nombre(juego.activo().pos),s.mensaje,Motor.Mapa.tipo(juego.activo().pos))
+		elif s.fase == "casilla" and fase in ["tienda","moneda","reto","reliquia","brindis"] and boton not in ["salir","pasar","dejar"]:
+			await anunciar(juego.activo().nombre,s.mensaje,"estrella")
+		elif boton in ["botas","viajar","magia"]:
+			await anunciar(juego.activo().nombre,"+%d pasos en la próxima tirada" % s.bonus,{"botas":"botas","viajar":"brujula","magia":"varita"}[boton])
 		bloqueado = false
 		if fase != juego.s.fase:
 			sonido.tocar(juego.s.fase)
@@ -292,21 +364,98 @@ func esperar_animacion():
 	await get_tree().create_timer(espectaculo.duracion).timeout
 	espectaculo.hide()
 
+func anunciar(titulo, mensaje, icono, duracion = 2.4):
+	marcador()
+	var velo = ColorRect.new()
+	velo.size = Vector2(1320,720)
+	velo.color = Color("150d2da6")
+	add_child(velo)
+	var placa = UI.panel(velo)
+	placa.add_theme_stylebox_override("panel",UI.relieve(Color("281d43"),UI.ORO,UI.TINTA,28))
+	placa.position = Vector2(285,222)
+	placa.size = Vector2(750,255)
+	var fila = UI.caja(placa,24,true)
+	UI.dibujo(fila,icono,112)
+	var info = UI.caja(fila,13)
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	UI.texto(info,titulo,32,UI.ORO)
+	UI.texto(info,mensaje,23)
+	placa.pivot_offset = placa.size/2
+	placa.scale = Vector2(.85,.85)
+	var efecto = placa.create_tween()
+	efecto.tween_property(placa,"scale",Vector2.ONE,.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(duracion).timeout
+	velo.queue_free()
+
 func marcador():
 	UI.limpiar(barra)
 	for i in 4:
 		var j = juego.s.jugadores[i]
 		var maldito = j.mal or juego.s.grupo
-		var color = Color("4b365f") if i == juego.s.turno else UI.TINTA
-		var marco = UI.panel(barra,Color("722853") if maldito else color)
-		var fila = UI.caja(marco,4,true)
-		UI.retrato(fila,i,35)
+		var color = Color(UI.COLORES[j.color])
+		var actual = i == juego.s.turno
+		var tarjeta = UI.panel(barra)
+		var base = UI.TINTA.lerp(color,.24 if actual else .06)
+		var estilo = UI.relieve(Color("722853") if maldito else base,color if actual else color.darkened(.43),Color("130e21"),8)
+		estilo.border_width_top = 5 if actual else 2
+		tarjeta.add_theme_stylebox_override("panel",estilo)
+		var fila = UI.caja(tarjeta,5,true)
+		UI.retrato(fila,j.modelo,47,j.color)
 		if maldito:
 			var marca = UI.dibujo(fila,"mal",22)
 			marca.tooltip_text = j.mal + " " + juego.s.grupo
 		var datos = UI.caja(fila,1)
-		UI.texto(datos,("● " if red.conectado(i) else "") + j.nombre,16,Color(UI.COLORES[i]))
-		UI.texto(datos,"%d oro · %d reliq." % [j.oro,j.reliquias],13)
+		var nombre = UI.texto(datos,("● " if red.conectado(i) else "") + j.nombre,16,color)
+		nombre.max_lines_visible = 1
+		nombre.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		var cifras = UI.caja(datos,4,true)
+		for par in [["oro",j.oro],["reliquia",j.reliquias],["varita",j.mana]]:
+			UI.dibujo(cifras,par[0],17)
+			UI.texto(cifras,str(par[1]),14,UI.PAPEL,false)
+
+func distribuir(modal):
+	ventana = modal
+	var ancho = 1320 if (oculto or modal) and not en_sala else 900
+	tablero.size = Vector2(ancho,720)
+	barra.size.x = ancho-32
+	cabecera.size.x = ancho-50
+	marco.visible = modal or en_sala or not oculto
+	cortina.visible = modal
+	var alto = 570
+	if modal:
+		alto = {"entrada":304,"rival":365,"brindis":340,"moneda":345,"reto":378,"acto":392,"jefe":425,"premio":453,"fin":526}.get(juego.s.fase,570)
+		if juego.s.pausa: alto = 300
+	marco.position = Vector2(278,(720-alto)*.5) if modal else Vector2(900,0)
+	marco.size = Vector2(764,alto) if modal else Vector2(420,720)
+	var estilo = UI.relieve(UI.TINTA,UI.ORO,Color("151029"),23) if modal else UI.fondo(Color("1d172e"),16,14)
+	marco.add_theme_stylebox_override("panel",estilo)
+
+func alternar_menu():
+	if bloqueado: return
+	oculto = not oculto
+	distribuir(ventana)
+	encabezado()
+
+func acercar():
+	tablero.zoom = not tablero.zoom
+	encabezado()
+
+func encabezado():
+	UI.limpiar(cabecera)
+	var s = juego.s
+	var fila = UI.caja(cabecera,9,true)
+	var titulo = UI.texto(fila,"✦  " + juego.Mapa.ACTOS[s.acto-1],22)
+	if oculto and not ventana:
+		var estado = juego.titulo()
+		if s.fase == "ruta":
+			estado = "%s · %d %s" % [juego.activo().nombre,s.pasos,"paso" if s.pasos == 1 else "pasos"]
+		titulo.text += "   ·   Ronda %d/%d   ·   %s" % [s.ronda,s.rondas,estado]
+	titulo.add_theme_constant_override("outline_size",7)
+	titulo.add_theme_color_override("font_outline_color",UI.TINTA)
+	boton_audio = UI.boton(fila,"Silenciar" if sonido.volume_db > -50 else "Activar sonido", alternar_sonido)
+	UI.boton(fila,"Sala",volver_sala)
+	UI.boton(fila,"Alejar" if tablero.zoom else "Acercar",acercar)
+	UI.boton(fila,"Mostrar menú" if oculto else "Ocultar menú",alternar_menu)
 
 func actualizar(mover = false):
 	if is_instance_valid(tienda): tienda.queue_free()
@@ -314,16 +463,19 @@ func actualizar(mover = false):
 	red.publicar()
 	tablero.colocar(juego,mover)
 	marcador()
-	UI.limpiar(cabecera)
 	UI.limpiar(lateral)
 	scroll.scroll_vertical = 0
 	var s = juego.s
-	var fila = UI.caja(cabecera,14,true)
-	UI.texto(fila,"✦  " + juego.Mapa.ACTOS[s.acto-1],30)
-	boton_audio = UI.boton(fila,"Silenciar" if sonido.volume_db > -50 else "Activar sonido", alternar_sonido)
-	UI.boton(fila,"Sala y mandos",volver_sala)
-	UI.texto(lateral,"ACTO  %d     /     RONDA  %d DE %d" % [s.acto,s.ronda,s.rondas],16,UI.ORO)
-	UI.texto(lateral,juego.titulo(),29)
+	distribuir(s.pausa or s.fase in ["entrada","rival","brindis","reliquia","moneda","reto","prueba","confirmar","premio","jefe","acto","fin"])
+	encabezado()
+	var titulo = lateral
+	if ventana:
+		var franja = UI.caja(lateral,18,true)
+		var iconos = {"entrada":"tienda","rival":"duelo","brindis":"brindis","reliquia":"reliquia","moneda":"oro","reto":"duelo","premio":"oro","acto":"portal","jefe":"mal"}
+		UI.dibujo(franja,iconos.get(s.fase,"duelo" if s.duelo else "estrella"),68)
+		titulo = UI.caja(franja,3)
+	UI.texto(titulo,"ACTO  %d     /     RONDA  %d DE %d" % [s.acto,s.ronda,s.rondas],16,UI.ORO)
+	UI.texto(titulo,juego.titulo(),29)
 	UI.texto(lateral,juego.detalle(),18)
 	if s.fase == "prueba" and not s.pausa:
 		formulario()
@@ -331,13 +483,28 @@ func actualizar(mover = false):
 	if s.fase == "tienda" and not s.pausa:
 		mostrar_tienda(botones)
 		return
+	var acciones = lateral
+	if ventana and botones.size() >= 2:
+		acciones = GridContainer.new()
+		acciones.columns = 2
+		acciones.add_theme_constant_override("h_separation",15)
+		acciones.add_theme_constant_override("v_separation",13)
+		lateral.add_child(acciones)
 	for clave in botones:
-		var b = UI.boton(lateral,botones[clave],actuar.bind(-1,clave,s.revision),clave == botones.keys()[0])
+		var b = UI.boton(acciones,botones[clave],actuar.bind(-1,clave,s.revision),clave == botones.keys()[0])
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if s.fase == "fin":
+		var podio = GridContainer.new()
+		podio.columns = 2
+		podio.add_theme_constant_override("h_separation",13)
+		podio.add_theme_constant_override("v_separation",13)
+		lateral.add_child(podio)
 		for j in juego.clasificacion():
-			var tarjeta = UI.caja(UI.panel(lateral,Color("36294c")),4)
-			UI.texto(tarjeta,j.nombre+" · %d reliquias" % j.reliquias,19,UI.ORO)
+			var cuadro = UI.caja(UI.panel(podio,Color("36294c")),7,true)
+			UI.retrato(cuadro,j.modelo,63,j.color)
+			var tarjeta = UI.caja(cuadro,4)
+			UI.texto(tarjeta,j.nombre+" · %d reliquias" % j.reliquias,19,Color(UI.COLORES[j.color]))
 			UI.texto(tarjeta,"%d chupitos · %d victorias · %d pasos · %d hechizos" % [j.chupitos,j.victorias,j.pasos,j.hechizos],15)
 		UI.boton(lateral,"Volver al inicio",volver_sala,true)
 		return
@@ -345,7 +512,7 @@ func actualizar(mover = false):
 	for i in 4:
 		var j = s.jugadores[i]
 		if j.mal or (s.fase in ["turno","tienda","ruta"] and s.turno == i):
-			UI.texto(lateral,j.nombre + "  ·  " + inventario(j),16,Color(UI.COLORES[i]))
+			UI.texto(lateral,j.nombre + "  ·  " + inventario(j),16,Color(UI.COLORES[j.color]))
 	if s.fase == "turno":
 		var leyenda = GridContainer.new()
 		leyenda.columns = 2
@@ -375,7 +542,7 @@ func formulario():
 		UI.texto(lateral,juego.prueba()[3] + " por mago",16,UI.SUAVE)
 		for i in 4:
 			var fila = UI.caja(lateral,10,true)
-			UI.texto(fila,s.jugadores[i].nombre,17,Color(UI.COLORES[i]))
+			UI.texto(fila,s.jugadores[i].nombre,17,Color(UI.COLORES[s.jugadores[i].color]))
 			var campo = UI.entrada(fila,s.marcas[i],7)
 			campo.text_changed.connect(anotar.bind(i))
 	elif juego.prueba()[1] == "1v1":
@@ -403,7 +570,7 @@ func mostrar_tienda(botones):
 	if "varita de viento" in juego.s.mensaje:
 		UI.texto(titulo,"¡Has conseguido una varita de viento!",16,UI.ORO)
 	var escaparate = UI.caja(contenido,15,true)
-	var iconos = {"Botas":"botas","Escudo":"escudo","Brújula":"brujula"}
+	var iconos = {"Botas":"botas","Brújula":"brujula"}
 	for objeto in Motor.PRECIOS:
 		var ficha = UI.caja(UI.panel(escaparate,Color("48335b")),12)
 		UI.dibujo(ficha,iconos[objeto],108)

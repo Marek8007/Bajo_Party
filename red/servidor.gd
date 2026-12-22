@@ -12,6 +12,7 @@ var codigo = str(randi_range(100000,999999))
 var reservas = ["","","",""]
 var vista: Callable
 var html: PackedByteArray
+var retratos: PackedByteArray
 var direcciones = []
 
 func abrir(estado: Callable) -> bool:
@@ -23,6 +24,9 @@ func abrir(estado: Callable) -> bool:
 	var cuerpo = FileAccess.get_file_as_string("res://mando-web/index.html").to_utf8_buffer()
 	html = ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: %d\r\n\r\n" % cuerpo.size()).to_ascii_buffer()
 	html.append_array(cuerpo)
+	var imagen = preload("res://arte/magos.png").get_image().save_png_to_buffer()
+	retratos = ("HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nConnection: close\r\nContent-Length: %d\r\n\r\n" % imagen.size()).to_ascii_buffer()
+	retratos.append_array(imagen)
 	for ip in IP.get_local_addresses():
 		if not ":" in ip and not ip.begins_with("127."):
 			direcciones.append(ip)
@@ -46,6 +50,8 @@ func _process(_delta):
 			if "\r\n\r\n" in p.texto or p.texto.length() >= 8192:
 				if p.texto.begins_with("GET / "):
 					tcp.put_data(html)
+				elif p.texto.begins_with("GET /magos.png "):
+					tcp.put_data(retratos)
 				else:
 					tcp.put_data("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n".to_ascii_buffer())
 				peticiones.erase(p)

@@ -19,7 +19,7 @@ func dado(resultado, lados):
 	valor = resultado
 	caras = lados
 	sectores = []
-	duracion = 1.05
+	duracion = 1.8
 	tiempo = 0
 	show()
 
@@ -44,7 +44,7 @@ func texto(t, pos, tam, color, ancho):
 
 func _draw():
 	if not visible: return
-	var avance = clampf(tiempo/(duracion*.77),0,1)
+	var avance = clampf(tiempo/(duracion*(.5 if sectores.is_empty() else .77)),0,1)
 	var giro = pow(1.0-avance,2.4)
 	if sectores.is_empty():
 		draw_rect(Rect2(0,0,1320,720),Color("130e2e8a"))

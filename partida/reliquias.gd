@@ -16,12 +16,13 @@ const INFO = {
 }
 
 static func repartir(s, objetos: Array, evitar = -1):
+	if not s.tesoros.is_empty(): return
 	var lugares = []
 	for n in Mapa.LIMITES[s.acto]:
-		if n != evitar and n > 0 and Mapa.tipo(n) in ["oro","carta","peaje"] and not s.tesoros.has(n):
+		if n != evitar and n > 0 and Mapa.tipo(n) in ["oro","carta","peaje"]:
 			lugares.append(n)
 	lugares.shuffle()
-	while s.tesoros.size() < s.acto+2 and lugares:
+	if lugares:
 		if s.mazo.is_empty():
 			s.mazo = TIPOS.duplicate()
 			s.mazo.shuffle()
