@@ -13,18 +13,35 @@ Juego de tablero para cuatro personas. El portátil Linux dirige la partida en G
 
 El servidor arranca con el juego. La web utiliza TCP 8765 y los mandos se comunican por WebSocket en TCP 8766. Si un teléfono no conecta, comprobad que la red permite comunicación entre dispositivos y que el cortafuegos permite ambos puertos en esa red. Se puede volver a la sala para revisar el QR y los mandos. La generación del QR utiliza `qrencode` en el portátil.
 
-## Reglas de esta versión
+## Mandos y turnos
 
-- El tablero crece de 40 a 68 y 104 casillas. Las tres islas son visibles durante el día, sus portales se activan al anochecer y el anillo exterior emerge durante el eclipse. Los dados tienen seis, siete y ocho caras respectivamente. Cada cruce ofrece todas sus salidas mientras queden pasos. Los portales y los puentes de constelaciones consumen un paso.
-- Cada mago empieza con cinco monedas. Al caer en el bazar elige si quiere entrar y puede comprar un objeto. Las botas suman tres pasos y la brújula añade un paso a la tirada.
-- Hay una reliquia en el tablero. Al caer en su casilla puedes intentar conseguirla o dejarla allí. Al conseguirla o fallar el reto se sortea otra ubicación. Gana quien acumule más reliquias. Desempatan las victorias en pruebas.
-- Las espadas cruzadas indican un Reto. Elige rival para disputar un duelo de ocho monedas. Si hay empate o pierden ambos, el premio queda desierto. El duelo se resuelve dentro del turno y los castigos duran hasta la prueba de fin de ronda.
-- La Normal cuesta 20 monedas y la Avariciosa, 30. La Ludópata requiere predecir el resultado de una moneda real. La Gemela da otra a un mago de tu elección. La Desafiadora requiere ganar un 1v3. Sacrificio consume el objeto indicado. La Arcana cuesta tres de maná y la Viajera requiere haber recorrido doce pasos.
-- En el segundo acto, aterriza en cualquiera de las tres islas de portales para obtener la varita de viento. Tras el segundo jefe la recibe quien aún la necesite. El hechizo cuesta dos puntos de maná y suma tres pasos.
-- Cada mando lleva el recuento de su mago. Durante tu turno los tres primeros registros voluntarios dan un punto de maná cada uno. Los registros de solo estadística sirven para el resumen. Confirmar un Brindis añade un chupito y un punto de maná. Confirmar la reliquia Borracha añade tres de cada uno. Puedes usar una bebida sin alcohol. Las confirmaciones ya cuentan para el resumen.
-- Las casillas de maldición y enlace afectan a la siguiente prueba. Perder un jefe aplica una maldición a todos hasta acabar la siguiente prueba. Los dos jefes se resuelven en grupo y se registra el resultado en el portátil.
-- Al final de cada ronda se sortea una prueba de todos contra todos, 2v2 o 1v3. Los duelos tienen su propio sorteo. Cada sorteo agota sus pruebas antes de repetirlas. Las pruebas sustituidas cuentan como vistas. Tras una hora de juego se activa una pausa para agua.
-- El guardado local conserva un único progreso en `user://partida-v1.dat`, incluidas las cifras a medio introducir. El resumen final muestra reliquias, victorias, pasos, hechizos, chupitos y jefes vencidos.
+- **Turno** reúne las acciones disponibles. **Mochila** muestra objetos y hechizos, **Magos** permite consultar a los cuatro jugadores y **Guía** explica los iconos. Puedes consultar estas pestañas mientras juegan los demás. Cuando tienes una acción pendiente aparece un aviso en Turno.
+- Cada mago empieza con 10 monedas. Antes de tirar puedes usar un objeto, lanzar un hechizo y pulsar la poción hasta tres veces. Cada pulsación registra un chupito y suma 1 de maná. También puedes usar una bebida sin alcohol. El Brindis y la copa Borracha se registran al confirmarlos.
+- El dado siempre va del 1 al 10. Tras resolver la casilla, el turno pasa automáticamente al siguiente jugador. Después del cuarto turno aparece el anuncio del minijuego de grupo, seguido de la ruleta. El anfitrión confirma los resultados y pulsa **Continuar** tras ver el podio.
+
+## Tablero
+
+- Hay 40 casillas en el acto I, 68 en el II y 104 en el III. Las bifurcaciones permiten elegir camino mientras queden pasos. Las islas se ven desde el principio. Sus caminos y portales aparecen en el segundo acto. Las constelaciones conectan las rocas del tercer acto. Un portal o puente cuesta un paso.
+- Las 50 casillas verdes dan 4 monedas y las 12 rojas quitan hasta 3. Las otras 42 tienen efectos especiales. Tomamos como referencia la frecuencia de casillas de monedas de [Wiggler’s Garden](https://www.mariowiki.com/Wiggler%27s_Garden) y [Toadette’s Music Room](https://www.mariowiki.com/Toadette%27s_Music_Room).
+- Al caer en el bazar puedes comprar botas para sumar tres pasos o una brújula para sumar uno. Los bonos de movimiento se excluyen entre sí.
+- Cada isla de portal tiene una casilla de varita. Cae en ella para conseguir la varita y aprender **Viento**, que suma tres pasos por 1 de maná. Si ya tienes varita, recargas 1 de maná.
+- En la isla oriental está la tienda mágica. **Vendaval** cuesta 12 monedas y suma cinco pasos por 2 de maná. **Alquimia** cuesta 8 monedas y convierte 2 de maná en 6 monedas. Los hechizos aprendidos se conservan. Puedes aprenderlos antes de conseguir la varita, que necesitas para lanzarlos.
+- Las espadas cruzadas indican un reto. Elige rival para disputar un duelo. El perdedor entrega al ganador 8 monedas o todas las que tenga si tiene menos. Si hay empate o pierden ambos, no hay transferencia. El duelo se resuelve dentro del turno.
+- Las casillas de maldición y enlace afectan a la siguiente prueba de grupo. Perder un jefe aplica una maldición a todos hasta acabar la siguiente prueba. Los dos jefes se resuelven en grupo y se registra el resultado en el portátil.
+- Los duelos y las pruebas de grupo tienen sorteos separados. Cada sorteo agota sus pruebas antes de repetirlas. Las pruebas sustituidas cuentan como vistas. Tras una hora de juego se activa una pausa para agua.
+
+## Copas y victoria
+
+Solo hay una copa en juego. Al pasar por ella puedes cumplir la condición o dejarla y continuar con los pasos restantes. Si te la llevas, debes conservarla hasta el inicio de tu próximo turno. Otro mago que pase por tu casilla te la roba y tiene que protegerla hasta el suyo. Al asegurarla, se suma a tu marcador y aparece otra en el tablero. La última copa en manos de un mago se asegura al cerrar la partida.
+
+- La primera es siempre **Normal** y cuesta 20 monedas. La Avariciosa cuesta 30.
+- La Ludópata requiere predecir el resultado de una moneda real. La Desafiadora requiere ganar un 1v3.
+- La Gemela da otra copa al mago elegido cuando se asegura. Si la roba el compañero elegido, el anterior portador pasa a ser su pareja.
+- Sacrificio consume el objeto indicado. La Arcana cuesta tres de maná y la Viajera requiere haber recorrido doce pasos. La Borracha registra tres chupitos y suma tres de maná al confirmarla.
+
+Al final se concede una copa extra por cada récord de pasos, monedas restantes, chupitos, victorias y hechizos lanzados. Si hay empate, cada líder recibe una. Se omiten categorías con el marcador a cero. Gana quien tenga más copas y la victoria puede ser compartida.
+
+El guardado local conserva un único progreso en `user://partida-v1.dat`, incluidas las cifras a medio introducir y los pasos pendientes al encontrar una copa. Las partidas terminadas con reglas anteriores mantienen su puntuación original.
 
 ## Desarrollo
 

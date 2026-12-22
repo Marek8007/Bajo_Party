@@ -43,23 +43,52 @@ static func relieve(color: Color, borde: Color, fondo_bajo: Color, margen = 9):
 	estilo.shadow_offset = Vector2(0,4)
 	return estilo
 
-static func boton(padre, valor, accion: Callable, destacar = false):
+static func aspecto(clave: String) -> Array:
+	if clave.is_valid_int():
+		var tipo = preload("res://partida/mapa.gd").tipo(int(clave))
+		match tipo:
+			"oro": return [Color("8eeabb"),"verde"]
+			"roja","mal","duelo","doble": return [Color("ff9886"),tipo]
+			"varita","academia": return [Color("d4aeff"),tipo]
+			"tienda": return [ORO,tipo]
+		return [Color("81daf6"),tipo]
+	if clave.begins_with("rival_"): return [Color("ff9886"),"duelo"]
+	if clave.begins_with("dar"): return [Color("ffa7cd"),"reliquia"]
+	match clave:
+		"salir","pasar","editar","dejar","cambiar","empate": return [Color("c4b8ea"),"brujula"]
+		"perder","nadie","fallido": return [Color("ff8989"),"mal"]
+		"voluntario","brindar": return [Color("77ccff"),"mana"]
+		"a","apuesta_a","cara","sale_cara","modelo": return [Color("8dd5ff"),"estrella"]
+		"b","apuesta_b","cruz","sale_cruz","color": return [Color("ffa7ce"),"estrella"]
+		"Alquimia": return [ORO,"oro"]
+		"magia","Vendaval": return [Color("daa2ff"),"varita"]
+		"botas","Botas": return [Color("ffb28e"),"botas"]
+		"viajar","Brújula": return [Color("7eebcb"),"brujula"]
+		"obtener": return [ORO,"reliquia"]
+		"tirar","revisar","reto": return [ORO,"estrella"]
+		"entrar","ganar","seguir","aceptar","superado","volver": return [Color("76e2bb"),"estrella"]
+	return [Color("bcaff1"),""]
+
+static func boton(padre, valor, accion: Callable, variante = false):
 	var b = Button.new()
 	b.text = valor
 	b.custom_minimum_size.y = 48
 	b.add_theme_font_size_override("font_size",17)
-	var borde = Color("fff0b0") if destacar else Color("806197")
-	var sombra = Color("af583c") if destacar else Color("19112c")
-	b.add_theme_stylebox_override("normal",relieve(ORO if destacar else Color("45315f"),borde,sombra))
-	b.add_theme_stylebox_override("hover",relieve(PAPEL if destacar else Color("684c88"),ORO,sombra))
-	b.add_theme_stylebox_override("pressed",relieve(Color("f3ab54") if destacar else Color("2a1c43"),ORO,TINTA))
+	var estilo = aspecto(str(variante))
+	if str(variante) == "true": estilo = [ORO,"estrella"]
+	var tono = estilo[0]
+	b.add_theme_stylebox_override("normal",relieve(tono,tono.lightened(.47),tono.darkened(.56)))
+	b.add_theme_stylebox_override("hover",relieve(tono.lightened(.23),PAPEL,tono.darkened(.46)))
+	b.add_theme_stylebox_override("pressed",relieve(tono.darkened(.13),tono,TINTA))
 	b.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
-	if destacar:
-		b.icon = icono("estrella")
-		b.add_theme_constant_override("icon_max_width",21)
+	if estilo[1]:
+		b.icon = icono(estilo[1])
+		b.add_theme_constant_override("icon_max_width",28)
 		b.add_theme_constant_override("h_separation",7)
-	for estado in ["font_color","font_hover_color","font_focus_color"]:
-		b.add_theme_color_override(estado,TINTA if destacar else PAPEL)
+	if str(variante) == "voluntario":
+		b.tooltip_text = "Un chupito suma 1 de maná. También sin alcohol."
+	for estado in ["font_color","font_hover_color","font_focus_color","font_pressed_color"]:
+		b.add_theme_color_override(estado,TINTA)
 	b.pressed.connect(accion)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	padre.add_child(b)
@@ -109,7 +138,9 @@ static var imagenes = {}
 
 static func icono(nombre):
 	if not imagenes.has(nombre):
-		imagenes[nombre] = load("res://arte/iconos/"+nombre+".png")
+		var recurso = {"reliquia":"copa","portal":"vortice"}.get(nombre,nombre)
+		var ruta = "res://arte/iconos/" + recurso
+		imagenes[nombre] = load(ruta + (".svg" if ResourceLoader.exists(ruta+".svg") else ".png"))
 	return imagenes[nombre]
 
 static func dibujo(padre,nombre,tam):

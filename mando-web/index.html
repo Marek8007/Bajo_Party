@@ -8,35 +8,56 @@
 <title>Bajo Party · Mando</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;color:#fff4da;background:radial-gradient(ellipse at 75% 0,#452d65,transparent 58%),#19152b;min-height:100vh;font:16px/1.45 system-ui,sans-serif}
-main{max-width:510px;margin:auto;padding:calc(env(safe-area-inset-top) + 22px) 20px calc(env(safe-area-inset-bottom) + 24px)}
-header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}
-strong,h1{font-family:Georgia,serif}
+:root{--accent:#ffce85;--ink:#1c1531;--paper:#fff1d3;--dim:#d2c8e5}
+body{margin:0;color:var(--paper);background:radial-gradient(ellipse at 70% 0,#533076,transparent 58%),#16132a;background-attachment:fixed;min-height:100vh;font:16px/1.45 system-ui,sans-serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(1px 1px at 16px 31px,#fff9,transparent),radial-gradient(1.5px 1.5px at 52px 16px,#ebdeff66,transparent);background-size:91px 73px;z-index:-1}
+main,nav{width:min(100%,510px);margin:auto}
+main{padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 114px)}
+header,.stats,.hero,.row,button,nav{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between}
+strong,h1,h2,.name{font-family:Georgia,serif}
 strong{font-size:23px}
-h1{font-size:clamp(28px,8vw,40px);line-height:1.05;margin:10px 0}
+h1{font-size:clamp(26px,8vw,36px);line-height:1.12;margin:18px 0 8px;overflow-wrap:anywhere}
+h2{font-size:22px;margin:6px 0;color:var(--accent)}
+.name{font-size:24px;color:var(--tinte);font-weight:bold;overflow-wrap:anywhere}
 #estado{font-size:13px;color:#8ce5c8}
-#ronda{font-size:13px;letter-spacing:1px;color:#ffd087;text-transform:uppercase;font-weight:bold;margin:34px 0 0}
-#texto{white-space:pre-line;color:#e3daf5}
-#acciones,form{display:grid;gap:12px;margin:24px 0}
-button,input{appearance:none;touch-action:manipulation;width:100%;border-radius:16px;min-height:54px;padding:12px 16px;font:inherit;font-weight:700;color:inherit;background:#40365a;border:1px solid #625379}
-button{background:linear-gradient(#543e76,#392956);box-shadow:0 4px #100a22,inset 0 2px #ffffff18;border:2px solid #816299}
-button:first-child,form button{background:linear-gradient(#ffdc90,#ffba60);color:#251834;border-color:#ffe3a2;box-shadow:0 4px #b66b4b}
-button:first-child::before{content:"✦";margin-right:8px}
-button:active{transform:translateY(2px)}
+#ronda{font-size:13px;letter-spacing:1.7px;color:var(--accent);text-transform:uppercase;font-weight:bold;margin:22px 0 14px}
+#texto,small{white-space:pre-line;color:var(--dim);display:block;margin:6px 0}
+#acciones,form{display:grid;gap:14px;margin:18px 0 25px}
+button,input{appearance:none;touch-action:manipulation;width:100%;border-radius:16px;min-height:56px;padding:10px 14px;font:inherit;font-weight:750;color:inherit;background:#40365a;border:2px solid #625379}
+button{justify-content:center;color:var(--ink);background:linear-gradient(#ffffff44,transparent),var(--btn,var(--accent));box-shadow:0 4px #0e0a20,inset 0 -4px #26183730;border:2px solid #ffffff85}
+button:active{transform:translateY(3px)}
 button:disabled{opacity:.5}
-.line{padding:12px;border:1px solid #ffffff25;border-left:4px solid var(--tinte);border-radius:16px;background:#302542;margin:10px 0;font-weight:650}
-.line.activo{border-color:var(--tinte);background:#473358}
-.line div{flex:1}
-.mago{display:inline-block;width:48px;height:54px;background:url(/magos.png);background-size:600% 400%;vertical-align:middle;flex-shrink:0}
-button .mago{margin-right:8px}
-small{display:block;color:#c5bcdc;font-size:14px;font-weight:400;margin-top:3px}
-b{color:#ffd087} #grupo{color:#ffa995} [hidden]{display:none}
+button img,nav img,.row img{width:32px;height:32px}
+button[data-key=voluntario]{width:auto;min-width:132px;justify-self:center}
+.hero,article{background:linear-gradient(130deg,#403057,#241b39);border-radius:21px;padding:15px;margin-bottom:14px;border:1px solid #725584;box-shadow:0 5px #0c081d77}
+.hero{border:2px solid var(--tinte);background:linear-gradient(110deg,#ffffff11,#211634 95%),#33284c;box-shadow:inset 4px 0 var(--tinte),0 5px #0c081d77}
+.hero>div{flex:1;min-width:0}
+article .hero{margin:-16px -16px 15px}
+.row{padding:8px 0}
+.row+.row{border-top:1px solid #fff2}
+.row img{width:38px;height:38px}
+.stats{gap:6px;flex-wrap:wrap;font-size:15px;font-weight:bold;margin-top:5px}
+.stats span{background:#130e26aa;border-radius:20px;padding:3px 8px 3px 4px;display:inline-flex;align-items:center;gap:4px}
+.stats img{width:23px;height:23px}
+.mago{display:block;width:68px;height:76px;background:url(/magos.png);background-size:600% 400%;flex-shrink:0;filter:drop-shadow(0 3px 5px #10071f88)}
+button .mago{width:47px;height:53px}
+b{color:#ffda8b}
+#grupo,.curse{color:#ffadad}
+nav{position:fixed;z-index:2;bottom:0;left:0;right:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);background:#201732fa;border-top:2px solid var(--accent);gap:5px;border-radius:20px 20px 0 0}
+nav button{flex:1;position:relative;font-size:12px;padding:6px 1px;flex-direction:column;gap:2px;border-color:transparent;background:transparent;color:var(--dim);box-shadow:none}
+nav button[aria-pressed=true]{color:var(--ink);background:var(--accent);box-shadow:inset 0 -4px #1c153130}
+nav button.alert:after{content:"";position:absolute;top:3px;right:6px;width:10px;height:10px;border-radius:100%;background:#ff6170;border:2px solid white}
+[hidden]{display:none}
+@media(max-width:365px){.hero{padding:9px;gap:5px}.stats{gap:3px}.mago{width:50px;height:56px}.stats span{padding:2px 6px}}
 </style>
 </head>
 <body>
 <main>
 <header><strong>✦ Bajo Party</strong><span id="estado" role="status"></span></header>
 <p id="ronda"></p>
+<div id="propio"></div>
+<section id="turno">
 <h1 id="titulo">Entra en la sala</h1>
 <p id="texto"></p>
 <form hidden>
@@ -46,7 +67,10 @@ b{color:#ffd087} #grupo{color:#ffa995} [hidden]{display:none}
 </form>
 <div id="acciones"></div>
 <p id="grupo"></p>
-<div id="magos"></div>
+<div id="copa"></div>
+</section>
+<section id="consulta" hidden></section>
+<nav hidden aria-label="Mando"></nav>
 </main>
 <script>
 const el = id => document.getElementById(id);
@@ -58,9 +82,12 @@ let socket, retry, last, lastView;
 function send(data) {
   if (socket && socket.readyState === 1) socket.send(JSON.stringify(data));
 }
-function button(label, data) {
+function button(label, data, color, icon) {
   const b = document.createElement("button");
   b.textContent = label;
+  b.style.setProperty("--btn",color);
+  if (data.boton) b.dataset.key = data.boton;
+  if (icon) b.prepend(image(icon));
   b.onclick = () => {
     for (const other of el("acciones").children) other.disabled = true;
     lastView = null;
@@ -75,34 +102,103 @@ function retrato(m) {
   icon.style.backgroundPosition = (m.tinte * 20) + "% " + (m.modelo * 100 / 3) + "%";
   return icon;
 }
+let tab = 0, current;
+const nav = document.querySelector("nav");
+const sections = ["Turno","Mochila","Magos","Guía"];
+function node(tag, parent, text="", className=""){
+  const child = document.createElement(tag);
+  child.className = className;
+  child.textContent = text;
+  parent.append(child);
+  return child;
+}
+function image(key) {
+  const img = new Image();
+  img.src = "/"+key+".png";
+  img.alt = "";
+  return img;
+}
+sections.forEach((name,index)=>{
+  const b = node("button",nav,name);
+  b.prepend(image(["estrella","mochila","duelo","academia"][index]));
+  b.onclick = ()=>{
+    tab = index;
+    show(current);
+    window.scrollTo(0,0);
+  };
+});
+function hero(parent,m,i) {
+  const panel = node("div",parent,"","hero");
+  panel.style.setProperty("--tinte",m.color);
+  panel.append(retrato(m));
+  const stats = node("div",panel);
+  node("div",stats,m.nombre,"name");
+  if (m.oro == null) return node("small",stats,m.estilo);
+  const line = node("div",stats,"","stats");
+  for (const [k,value] of [["oro",m.oro],["reliquia",m.copas],["mana",m.mana]])
+    node("span",line,value).prepend(image(k));
+  if (m.varita) line.append(image("varita"));
+  if (m.porta) node("b",stats,"Lleva la copa");
+  if (m.mal) node("small",stats,m.mal,"curse");
+}
+function row(parent,icon,title,body) {
+  const line = node("div",parent,"","row");
+  line.append(image(icon));
+  const detail = node("div",line);
+  node("b",detail,title);
+  node("div",detail,body);
+}
+function details(parent,m,i) {
+  const panel = node("article",parent);
+  if (tab===2) hero(panel,m,i);
+  if (m.oro == null) return;
+  node("small",panel,(current.turno===i?"En turno · ":"")+m.zona+" · "+m.estilo);
+  node("p",panel,m.resumen);
+  row(panel,"mochila","Objetos",m.objetos.join("\n") || "Mochila vacía");
+  row(panel,"academia","Hechizos",m.hechizos.join("\n") || "Encuentra una varita en las islas.");
+  if (!m.varita && m.hechizos.length) node("small",panel,"Necesitas una varita para lanzarlos.");
+}
 function show(game) {
-  el("acciones").replaceChildren();
-  el("magos").replaceChildren();
+  current = game;
+  const own = game.magos[game.id];
+  if (!own) tab=0;
+  nav.hidden = !own;
+  document.documentElement.style.setProperty("--accent",own?.color || "#ffce85");
+  Array.from(nav.children).forEach((b,i)=>{
+    b.setAttribute("aria-pressed",i===tab);
+    b.classList.toggle("alert",i===0 && tab!==0 && Object.keys(game.botones).length>0);
+  });
+  for (const id of ["acciones","propio","copa","consulta"]) el(id).replaceChildren();
+  el("consulta").hidden = tab===0;
+  el("turno").hidden = tab!==0;
   el("grupo").textContent = game.grupo;
   el("ronda").textContent = game.ronda;
-  el("titulo").textContent = game.id < 0 ? "Elige tu mago" : game.titulo;
-  el("texto").textContent = game.id < 0 ? (game.libres.length ? "" : "La sala está llena. Puedes liberar un mando desde el portátil.") : game.texto;
-  game.magos.forEach((m, i) => {
-    if (game.id < 0) {
-      if (game.libres.includes(i)) button(m.nombre, {silla:i}).prepend(retrato(m));
-      return;
+  el("titulo").textContent = own ? game.titulo : "Elige tu mago";
+  el("texto").textContent = own ? game.texto : (game.libres.length ? "" : "Sala llena. Libera un mando desde el portátil.");
+  if (!own) {
+    for (const i of game.libres) {
+      const m = game.magos[i];
+      button(m.nombre,{silla:i},m.color).prepend(retrato(m));
     }
-    const row = document.createElement("div");
-    row.className = game.turno === i ? "line activo" : "line";
-    row.style.setProperty("--tinte", m.color);
-    const name = document.createElement("div");
-    name.style.color = m.color;
-    name.textContent = (m.maldito ? "☠ " : "") + m.nombre + (game.id === i ? " · Tú" : "");
-    const info = document.createElement("small");
-    info.textContent = m.info;
-    name.append(info);
-    const gold = document.createElement("b");
-    gold.textContent = m.oro + " ●";
-    row.append(retrato(m), name, gold);
-    el("magos").append(row);
-  });
+    return;
+  }
+  if (tab!==2) hero(el("propio"),own,game.id);
   for (const [boton,label] of Object.entries(game.botones))
-    button(label, {boton, revision:game.revision});
+    button(label,{boton,revision:game.revision},...game.estilos[boton]);
+  const view = el("consulta");
+  if (tab>0) node("h2",view,sections[tab]);
+  if (tab===1) details(view,own,game.id);
+  if (tab===2) game.magos.forEach((m,i)=>details(view,m,i));
+  if (tab===3) {
+    const guide = node("article",view);
+    const names = {mana:"Maná",portal:"Portal",estrella:"Constelación",reliquia:"Copa"};
+    for (const [k,desc] of Object.entries(game.leyenda))
+      row(guide,k==="oro"?"verde":k,game.tipos[k] || names[k],desc);
+  }
+  if (game.reliquia && tab!==3)
+    row(node("article",tab ? view : el("copa")),"reliquia","Copa en juego",game.reliquia);
+  if (game.premios.length)
+    row(node("article",el("copa")),"reliquia","Copas extra",game.premios.join(" • "));
 }
 function connect() {
   clearTimeout(retry);
@@ -130,6 +226,12 @@ function connect() {
     if (event.code === 4001 || event.code === 4002) {
       el("estado").textContent = event.reason;
       pin = "";
+      nav.hidden = el("consulta").hidden = true;
+      el("propio").replaceChildren();
+      el("turno").hidden = false;
+      el("titulo").textContent = "Entra en la sala";
+      el("texto").textContent = "";
+      el("copa").replaceChildren();
       localStorage.removeItem("pin");
       form.hidden = false;
       return;

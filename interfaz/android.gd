@@ -10,17 +10,28 @@ var pin = ""
 var reintento = 0
 var ping = 0
 var previo = ""
+var scroll
+var nav
+var ultimo
+var seccion = 0
+const PAGINAS = ["Turno","Mochila","Magos","Guía"]
 
 func _ready():
 	var ventana = get_window()
 	ventana.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	ventana.content_scale_size = Vector2i(400,680)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var scroll = ScrollContainer.new()
+	scroll = ScrollContainer.new()
 	add_child(scroll)
 	scroll.set_anchors_and_offsets_preset(PRESET_FULL_RECT,PRESET_MODE_MINSIZE,18)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	caja = UI.caja(scroll,14)
+	nav = UI.caja(self,6,true)
+	nav.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	nav.offset_left = 12
+	nav.offset_right = -12
+	nav.offset_top = -80
+	nav.offset_bottom = -18
 	clave = Crypto.new().generate_random_bytes(16).hex_encode()
 	if FileAccess.file_exists("user://mando.cfg"):
 		var datos = FileAccess.open("user://mando.cfg",FileAccess.READ).get_var()
@@ -31,6 +42,8 @@ func _ready():
 	formulario()
 
 func formulario(aviso = "Introduce los datos del portátil"):
+	nav.hide()
+	seccion = 0
 	reintento = 0
 	ws.close()
 	ws = WebSocketPeer.new()
@@ -53,6 +66,7 @@ func formulario(aviso = "Introduce los datos del portátil"):
 	,true)
 
 func conectar():
+	nav.hide()
 	ws = WebSocketPeer.new()
 	previo = ""
 	UI.limpiar(caja)
@@ -94,34 +108,106 @@ func mostrar(v):
 	if previo == "":
 		var archivo = FileAccess.open("user://mando.cfg",FileAccess.WRITE)
 		if archivo: archivo.store_var([clave,ip,pin])
+	ultimo = v
+	renderizar()
+
+func seleccionar(i):
+	seccion = i
+	scroll.scroll_vertical = 0
+	renderizar()
+
+func renderizar():
+	var v = ultimo
 	UI.limpiar(caja)
-	estado = UI.texto(caja,v.ronda,16,UI.ORO)
+	UI.limpiar(nav)
+	nav.visible = v.id >= 0
+	scroll.offset_bottom = -92 if nav.visible else -18
+	estado = UI.texto(caja,"✦  " + v.ronda,17,UI.ORO)
 	if v.id < 0:
+		seccion = 0
 		UI.texto(caja,"Elige tu mago",32)
 		if v.libres.is_empty(): UI.texto(caja,"Sala llena. Libera un mando desde el portátil.")
 		for i in v.libres:
 			var fila = UI.caja(caja,12,true)
-			var mago = v.magos[int(i)]
-			UI.retrato(fila,mago.modelo,58,mago.tinte)
-			UI.boton(fila,v.magos[int(i)].nombre,enviar.bind({"silla":i})).size_flags_horizontal = SIZE_EXPAND_FILL
-	else:
-		var encabezado = UI.caja(caja,9,true)
-		var propio = v.magos[int(v.id)]
-		UI.retrato(encabezado,propio.modelo,74,propio.tinte)
-		UI.texto(encabezado,v.titulo,26,Color(propio.color))
-		UI.texto(caja,v.texto)
-		for key in v.botones:
-			var boton = UI.boton(caja,v.botones[key],enviar.bind({"boton":key,"revision":v.revision}),key == v.botones.keys()[0])
-			boton.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		if v.grupo: UI.texto(caja,v.grupo,16,UI.ORO)
-		for i in 4:
-			var m = v.magos[i]
-			var tarjeta = UI.panel(caja,Color("3c3053") if v.turno == i else Color("281f40"))
-			var fila = UI.caja(tarjeta,8,true)
-			UI.retrato(fila,m.modelo,48,m.tinte)
-			if m.get("maldito",false):
-				UI.dibujo(fila,"mal",26)
-			var datos = UI.caja(fila,2)
-			UI.texto(datos,m.nombre + (" · Tú" if v.id == i else "") + "    %d monedas" % m.oro,17,Color(m.color))
-			UI.texto(datos,m.info,15,UI.SUAVE)
-	UI.boton(caja,"Cambiar de sala",formulario)
+			var m = v.magos[int(i)]
+			UI.retrato(fila,m.modelo,58,m.tinte)
+			var b = UI.boton(fila,m.nombre,enviar.bind({"silla":i}))
+			b.size_flags_horizontal = SIZE_EXPAND_FILL
+			b.add_theme_stylebox_override("normal",UI.relieve(Color(m.color),UI.PAPEL,UI.TINTA))
+		UI.boton(caja,"Cambiar de sala",formulario)
+		return
+	var propio = v.magos[int(v.id)]
+	var tono = Color(propio.color)
+	for i in PAGINAS.size():
+		var titulo = PAGINAS[i]
+		if i == 0 and seccion and v.botones: titulo += " •"
+		var b = UI.boton(nav,titulo,seleccionar.bind(i))
+		b.add_theme_font_size_override("font_size",14)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.icon = UI.icono(["estrella","mochila","duelo","academia"][i])
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.add_theme_constant_override("icon_max_width",25)
+		var fondo = tono if i == seccion else Color("44345b")
+		b.add_theme_stylebox_override("normal",UI.relieve(fondo,tono if i == seccion else Color("65537c"),UI.TINTA,5))
+		if i != seccion: b.add_theme_color_override("font_color",UI.PAPEL)
+	if seccion: UI.texto(caja,PAGINAS[seccion],26,tono)
+	if seccion in [0,1]: ficha(propio,seccion == 1,v.id == v.turno)
+	match seccion:
+		0:
+			UI.texto(caja,v.titulo,27,tono)
+			if v.texto: UI.texto(caja,v.texto)
+			for key in v.botones:
+				var b = UI.boton(caja,v.botones[key],enviar.bind({"boton":key,"revision":v.revision}),key)
+				b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				b.custom_minimum_size.y = 56
+				if key == "voluntario":
+					b.size_flags_horizontal = SIZE_SHRINK_CENTER
+					b.custom_minimum_size.x = 144
+			if v.grupo: UI.texto(caja,v.grupo,16,UI.ORO)
+			for premio in v.premios: UI.texto(caja,premio,16,UI.ORO)
+		2:
+			for i in 4: ficha(v.magos[i],true,v.turno == i)
+		3:
+			var nombres = {"mana":"Maná","portal":"Portal","estrella":"Constelación","reliquia":"Copa"}
+			for k in v.leyenda:
+				var fila = UI.caja(caja,14,true)
+				UI.dibujo(fila,"verde" if k == "oro" else k,42)
+				var datos = UI.caja(fila,3)
+				UI.texto(datos,v.tipos.get(k,nombres.get(k,"")),17,tono)
+				UI.texto(datos,v.leyenda[k],16)
+	if seccion != 3 and v.reliquia:
+		var fila = UI.caja(UI.panel(caja,Color("3a2a49")),12,true)
+		UI.dibujo(fila,"reliquia",46)
+		var detalle = UI.caja(fila,5)
+		UI.texto(detalle,"Copa en juego",19,UI.ORO)
+		UI.texto(detalle,v.reliquia,16)
+	if seccion == 3: UI.boton(caja,"Cambiar de sala",formulario)
+
+func ficha(m,detalles,activo):
+	var tono = Color(m.color)
+	var panel = UI.panel(caja)
+	panel.add_theme_stylebox_override("panel",UI.relieve(UI.TINTA.lerp(tono,.13),tono,Color("0f0920"),12))
+	var cuerpo = UI.caja(panel,9)
+	var fila = UI.caja(cuerpo,10,true)
+	UI.retrato(fila,m.modelo,68,m.tinte)
+	var datos = UI.caja(fila,5)
+	UI.texto(datos,m.nombre,23,tono)
+	if not m.has("oro"):
+		UI.texto(datos,m.estilo,16)
+		return
+	var cifras = UI.caja(datos,7,true)
+	for par in [["oro",m.oro],["reliquia",m.copas],["mana",m.mana]]:
+		UI.dibujo(cifras,par[0],22)
+		UI.texto(cifras,str(int(par[1])),16,UI.PAPEL,false)
+	if m.varita: UI.dibujo(cifras,"varita",24)
+	if m.porta: UI.texto(cuerpo,"Lleva la copa",16,UI.ORO)
+	if m.mal: UI.texto(cuerpo,m.mal,16,Color("ffadad"))
+	if detalles:
+		UI.texto(cuerpo,("En turno · " if activo else "")+m.zona+" · "+m.estilo,15,tono)
+		UI.texto(cuerpo,m.resumen,16)
+		for par in [["mochila",m.objetos,"Mochila vacía"],["academia",m.hechizos,"Encuentra una varita en las islas."]]:
+			var item = UI.caja(cuerpo,10,true)
+			UI.dibujo(item,par[0],34)
+			UI.texto(item,"\n".join(par[1]) if par[1] else par[2],16)
+		if m.hechizos and not m.varita: UI.texto(cuerpo,"Necesitas una varita para lanzar hechizos.",15,UI.ORO)
